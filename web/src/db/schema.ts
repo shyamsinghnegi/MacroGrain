@@ -149,6 +149,10 @@ export const profiles = sqliteTable("profile", {
   fontStyle: text("fontStyle", { enum: fontStyle }).notNull().default("default"),
   themePreset: text("themePreset", { enum: themePreset }).notNull().default("none"),
   unitSystem: text("unitSystem", { enum: unitSystem }).notNull().default("metric"),
+  showCompanion: integer("showCompanion", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  syncToken: text("syncToken"),
   createdAt: integer("createdAt", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),
@@ -184,6 +188,9 @@ export const foods = sqliteTable(
     fiberPer100g: real("fiberPer100g"),
     sugarsPer100g: real("sugarsPer100g"),
     sodiumPer100g: real("sodiumPer100g"), // grams, not mg - matches OFF's own unit
+    vitaminB12Per100g: real("vitaminB12Per100g"), // mcg per 100g
+    vitaminDPer100g: real("vitaminDPer100g"), // IU per 100g
+    omega3AlaPer100g: real("omega3AlaPer100g"), // g per 100g
     source: text("source", { enum: foodSource }).notNull(),
     createdAt: integer("createdAt", { mode: "timestamp" })
       .notNull()
@@ -228,6 +235,9 @@ export const foodLogs = sqliteTable(
     fiber: real("fiber"),
     sugars: real("sugars"),
     sodium: real("sodium"), // grams
+    vitaminB12Mcg: real("vitaminB12Mcg"),
+    vitaminDIu: real("vitaminDIu"),
+    omega3AlaG: real("omega3AlaG"),
     source: text("source", { enum: logSource }).notNull(),
   },
   // Every dashboard/history/timeline/macros query filters by userId and a
@@ -355,3 +365,68 @@ export const pushSubscriptions = sqliteTable("pushSubscription", {
     .notNull()
     .$defaultFn(() => new Date()),
 })
+
+// Saved "My Kitchen Recipes" presets for 1-tap reuse on AI photo/text scans.
+export const mealPresets = sqliteTable(
+  "mealPreset",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    descriptionText: text("descriptionText").notNull(),
+    ingredientsJson: text("ingredientsJson"),
+    createdAt: integer("createdAt", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    lastUsedAt: integer("lastUsedAt", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (mealPreset) => [index("mealPreset_userId_lastUsedAt_idx").on(mealPreset.userId, mealPreset.lastUsedAt)]
+)
+
+// Daily +15 min Midday Sun checkbox for Vitamin D tracking.
+export const sunLogs = sqliteTable(
+  "sunLog",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: text("date").notNull(), // YYYY-MM-DD in user's timezone
+    minutes: integer("minutes").notNull().default(15),
+    createdAt: integer("createdAt", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (sunLog) => [unique().on(sunLog.userId, sunLog.date)]
+)
+
+export const activitySyncSource = ["health_connect", "healthkit", "manual"] as const
+
+// Daily step & active calorie sync (Realme Watch S2 via Health Connect / HealthKit).
+export const activityLogs = sqliteTable(
+  "activityLog",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: text("date").notNull(), // YYYY-MM-DD in user's timezone
+    steps: integer("steps").notNull(),
+    activeCalories: integer("activeCalories"),
+    source: text("source", { enum: activitySyncSource }).notNull().default("health_connect"),
+    syncedAt: integer("syncedAt", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (activityLog) => [unique().on(activityLog.userId, activityLog.date)]
+)
