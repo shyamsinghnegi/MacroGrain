@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
   // D1 caps ~100 bound params per statement - chunk size computed from
   // actual column count (15) so adding a column can't silently break this.
   const D1_PARAM_LIMIT = 90
-  const COLUMNS_PER_ROW = 15
+  const COLUMNS_PER_ROW = 18
   const CHUNK_SIZE = Math.max(1, Math.floor(D1_PARAM_LIMIT / COLUMNS_PER_ROW))
   const inserted: typeof alreadyCached = []
   for (let i = 0; i < toInsert.length; i += CHUNK_SIZE) {
@@ -120,6 +120,9 @@ export async function GET(request: NextRequest) {
           fiberPer100g: h.fiberPer100g,
           sugarsPer100g: h.sugarsPer100g,
           sodiumPer100g: h.sodiumPer100g,
+          vitaminB12Per100g: h.vitaminB12Per100g,
+          vitaminDPer100g: h.vitaminDPer100g,
+          omega3AlaPer100g: h.omega3AlaPer100g,
           source: "off" as const,
         }))
       )
@@ -178,6 +181,9 @@ export async function GET(request: NextRequest) {
               fiberPer100g: h.fiberPer100g,
               sugarsPer100g: h.sugarsPer100g,
               sodiumPer100g: h.sodiumPer100g,
+              vitaminB12Per100g: h.vitaminB12Per100g,
+              vitaminDPer100g: h.vitaminDPer100g,
+              omega3AlaPer100g: h.omega3AlaPer100g,
               source: "usda" as const,
             }))
           )

@@ -15,6 +15,8 @@ type OffNutriments = {
   fiber_100g?: number
   sugars_100g?: number
   sodium_100g?: number
+  "vitamin-b12_100g"?: number
+  "vitamin-d_100g"?: number
 }
 
 type OffResponse = {
@@ -39,6 +41,9 @@ export type OffLookupResult =
       fiberPer100g: number | null
       sugarsPer100g: number | null
       sodiumPer100g: number | null
+      vitaminB12Per100g: number | null
+      vitaminDPer100g: number | null
+      omega3AlaPer100g: number | null
     }
   | { found: false; reason: "not_found" | "incomplete_data" }
 
@@ -70,6 +75,9 @@ export type OffSearchResult = {
   fiberPer100g: number | null
   sugarsPer100g: number | null
   sodiumPer100g: number | null
+  vitaminB12Per100g: number | null
+  vitaminDPer100g: number | null
+  omega3AlaPer100g: number | null
 }
 
 export type OffSearchOutcome = {
@@ -117,6 +125,9 @@ export async function searchFoodsByName(
         return null
       }
 
+      const b12G = hit.nutriments?.["vitamin-b12_100g"]
+      const vitDG = hit.nutriments?.["vitamin-d_100g"]
+
       return {
         barcode: hit.code,
         name: hit.product_name,
@@ -129,6 +140,9 @@ export async function searchFoodsByName(
         fiberPer100g: hit.nutriments?.fiber_100g ?? null,
         sugarsPer100g: hit.nutriments?.sugars_100g ?? null,
         sodiumPer100g: hit.nutriments?.sodium_100g ?? null,
+        vitaminB12Per100g: typeof b12G === "number" && Number.isFinite(b12G) ? b12G * 1_000_000 : null,
+        vitaminDPer100g: typeof vitDG === "number" && Number.isFinite(vitDG) ? vitDG * 1_000_000 * 40 : null,
+        omega3AlaPer100g: null as number | null,
       }
     })
     .filter((result): result is OffSearchResult => result !== null)
@@ -167,6 +181,9 @@ export async function lookupBarcode(barcode: string): Promise<OffLookupResult> {
     return { found: false, reason: "incomplete_data" }
   }
 
+  const b12G = nutriments?.["vitamin-b12_100g"]
+  const vitDG = nutriments?.["vitamin-d_100g"]
+
   return {
     found: true,
     name: product_name,
@@ -179,5 +196,8 @@ export async function lookupBarcode(barcode: string): Promise<OffLookupResult> {
     fiberPer100g: nutriments?.fiber_100g ?? null,
     sugarsPer100g: nutriments?.sugars_100g ?? null,
     sodiumPer100g: nutriments?.sodium_100g ?? null,
+    vitaminB12Per100g: typeof b12G === "number" && Number.isFinite(b12G) ? b12G * 1_000_000 : null,
+    vitaminDPer100g: typeof vitDG === "number" && Number.isFinite(vitDG) ? vitDG * 1_000_000 * 40 : null,
+    omega3AlaPer100g: null,
   }
 }

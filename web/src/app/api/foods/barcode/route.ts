@@ -47,6 +47,9 @@ export async function GET(request: NextRequest) {
       fiberPer100g: result.fiberPer100g,
       sugarsPer100g: result.sugarsPer100g,
       sodiumPer100g: result.sodiumPer100g,
+      vitaminB12Per100g: result.vitaminB12Per100g,
+      vitaminDPer100g: result.vitaminDPer100g,
+      omega3AlaPer100g: result.omega3AlaPer100g,
       source: "off",
     })
     .onConflictDoNothing({ target: foods.barcode })

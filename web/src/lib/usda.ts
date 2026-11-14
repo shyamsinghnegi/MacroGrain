@@ -10,6 +10,11 @@ const NUTRIENT_ID = {
   fiber: 1079, // Fiber, total dietary, g
   sugars: 2000, // Sugars, total including NLEA, g
   sodium: 1093, // mg - note: milligrams, not grams like the others
+  vitaminB12: 1178, // Vitamin B-12, mcg
+  vitaminDIu: 1114, // Vitamin D (D2 + D3), International Units (IU)
+  vitaminDMcg: 1110, // Vitamin D (D2 + D3), mcg (1 mcg = 40 IU)
+  omega3Ala: 1404, // 18:3 n-3 c,c,c (ALA), g
+  pufa18_3: 851, // PUFA 18:3, g (fallback for ALA)
 } as const
 
 type UsdaNutrient = {
@@ -44,6 +49,9 @@ export type UsdaSearchResult = {
   fiberPer100g: number | null
   sugarsPer100g: number | null
   sodiumPer100g: number | null
+  vitaminB12Per100g: number | null
+  vitaminDPer100g: number | null
+  omega3AlaPer100g: number | null
 }
 
 export type UsdaSearchOutcome = {
@@ -96,6 +104,11 @@ export async function searchUsdaFoods(
       }
 
       const sodiumMg = nutrientValue(food.foodNutrients, NUTRIENT_ID.sodium)
+      const vitDIu = nutrientValue(food.foodNutrients, NUTRIENT_ID.vitaminDIu)
+      const vitDMcg = nutrientValue(food.foodNutrients, NUTRIENT_ID.vitaminDMcg)
+      const ala =
+        nutrientValue(food.foodNutrients, NUTRIENT_ID.omega3Ala) ??
+        nutrientValue(food.foodNutrients, NUTRIENT_ID.pufa18_3)
 
       return {
         fdcId: food.fdcId,
@@ -110,6 +123,9 @@ export async function searchUsdaFoods(
         fiberPer100g: nutrientValue(food.foodNutrients, NUTRIENT_ID.fiber) ?? null,
         sugarsPer100g: nutrientValue(food.foodNutrients, NUTRIENT_ID.sugars) ?? null,
         sodiumPer100g: sodiumMg !== undefined ? sodiumMg / 1000 : null,
+        vitaminB12Per100g: nutrientValue(food.foodNutrients, NUTRIENT_ID.vitaminB12) ?? null,
+        vitaminDPer100g: vitDIu ?? (vitDMcg !== undefined ? vitDMcg * 40 : null),
+        omega3AlaPer100g: ala ?? null,
       }
     })
     .filter((result): result is UsdaSearchResult => result !== null)
