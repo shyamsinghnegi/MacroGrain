@@ -2,7 +2,8 @@ import { auth } from "@/auth"
 import { NextRequest } from "next/server"
 import { checkAndRecordAiUsage } from "@/lib/ai-usage"
 import { getTimezone } from "@/lib/timezone"
-import { estimateFoodFromText } from "@/lib/gemini"
+import { parseMealIngredientsFromText } from "@/lib/gemini"
+import { resolveMealIngredients } from "@/lib/ingredient-resolver"
 
 export async function POST(request: NextRequest) {
   const session = await auth()
@@ -30,7 +31,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await estimateFoodFromText(description.trim())
+    const parsed = await parseMealIngredientsFromText(description.trim())
+    const result = await resolveMealIngredients(parsed)
     return Response.json(result)
   } catch (e) {
     console.error("AI text scan failed:", e)

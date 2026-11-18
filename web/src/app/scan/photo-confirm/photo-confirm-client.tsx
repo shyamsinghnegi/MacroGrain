@@ -53,14 +53,67 @@ function PhotoConfirmContent() {
 
 function ConfirmForm({ estimate, returnTo, type }: { estimate: FoodPhotoResult; returnTo: string; type: string }) {
   const [state, formAction, pending] = useActionState(createAiFoodAndLog, undefined)
+  const hasIngredients = Array.isArray(estimate.ingredients) && estimate.ingredients.length > 0
+  const [ingredientGrams, setIngredientGrams] = useState<number[]>(() =>
+    hasIngredients ? estimate.ingredients!.map((i) => i.grams) : []
+  )
   const [portion, setPortion] = useState(() => {
     const match = estimate.portionDescription.match(/(\d+)\s*g/i)
     return match ? match[1] : "250"
   })
-  const portionValue = Math.max(1, Number(portion) || 0)
 
-  const scale = portionValue / (Number(estimate.portionDescription.match(/(\d+)\s*g/i)?.[1]) || 250)
+  const basePortion = Number(estimate.portionDescription.match(/(\d+)\s*g/i)?.[1]) || 250
+  const portionValue = hasIngredients
+    ? Math.max(1, Math.round(ingredientGrams.reduce((s, g) => s + (Number.isFinite(g) ? g : 0), 0)))
+    : Math.max(1, Number(portion) || 0)
+
+  const scale = hasIngredients ? 1 : portionValue / basePortion
   const isLow = estimate.confidence === "low"
+
+  const totals = hasIngredients
+    ? estimate.ingredients!.reduce(
+        (acc, ing, idx) => {
+          const g = Math.max(0, ingredientGrams[idx] ?? ing.grams)
+          const r = g / 100
+          acc.calories += ing.per100g.calories * r
+          acc.protein += ing.per100g.protein * r
+          acc.carbs += ing.per100g.carbs * r
+          acc.fat += ing.per100g.fat * r
+          if (ing.per100g.fiber != null) {
+            acc.fiber = (acc.fiber ?? 0) + ing.per100g.fiber * r
+          }
+          if (ing.per100g.vitaminB12Mcg != null) {
+            acc.vitaminB12Mcg = (acc.vitaminB12Mcg ?? 0) + ing.per100g.vitaminB12Mcg * r
+          }
+          if (ing.per100g.vitaminDIu != null) {
+            acc.vitaminDIu = (acc.vitaminDIu ?? 0) + ing.per100g.vitaminDIu * r
+          }
+          if (ing.per100g.omega3AlaG != null) {
+            acc.omega3AlaG = (acc.omega3AlaG ?? 0) + ing.per100g.omega3AlaG * r
+          }
+          return acc
+        },
+        {
+          calories: 0,
+          protein: 0,
+          carbs: 0,
+          fat: 0,
+          fiber: null as number | null,
+          vitaminB12Mcg: null as number | null,
+          vitaminDIu: null as number | null,
+          omega3AlaG: null as number | null,
+        }
+      )
+    : {
+        calories: estimate.caloriesEstimate * scale,
+        protein: estimate.proteinEstimate * scale,
+        carbs: estimate.carbsEstimate * scale,
+        fat: estimate.fatEstimate * scale,
+        fiber: estimate.fiberEstimate != null ? estimate.fiberEstimate * scale : null,
+        vitaminB12Mcg: estimate.vitaminB12McgEstimate != null ? estimate.vitaminB12McgEstimate * scale : null,
+        vitaminDIu: estimate.vitaminDIuEstimate != null ? estimate.vitaminDIuEstimate * scale : null,
+        omega3AlaG: estimate.omega3AlaGEstimate != null ? estimate.omega3AlaGEstimate * scale : null,
+      }
 
   return (
     <div className="mx-auto flex w-full flex-col gap-5 px-4 sm:px-6 pt-16 pb-28 sm:max-w-xl">
@@ -114,39 +167,80 @@ function ConfirmForm({ estimate, returnTo, type }: { estimate: FoodPhotoResult; 
         <input type="hidden" name="name" value={estimate.name} />
         <input type="hidden" name="returnTo" value="/" />
 
-        <div className="flex items-center justify-between rounded-card border border-hairline bg-card px-4 py-3.5">
-          <div>
-            <p className="text-xs text-text-muted">Portion</p>
-            <div className="mt-0.5 flex items-baseline gap-1">
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min={1}
-                value={portion}
-                onChange={(e) => setPortion(e.target.value)}
-                className="w-16 bg-transparent font-mono text-base text-text outline-none"
-              />
-              <span className="font-mono text-sm text-text-muted">g</span>
+        {hasIngredients ? (
+          <div className="flex flex-col gap-2 rounded-card border border-hairline bg-card p-3.5">
+            <div className="flex items-center justify-between">
+              <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
+                Ingredients ({portionValue} g total)
+              </p>
+              <span className="font-mono text-[10px] text-text-faint">IFCT / USDA / OFF</span>
+            </div>
+            <div className="flex flex-col divide-y divide-hairline">
+              {estimate.ingredients!.map((ing, idx) => (
+                <div key={`${ing.displayName}-${idx}`} className="flex items-center justify-between gap-2 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm text-text">{ing.displayName}</p>
+                    <p className="truncate font-mono text-[10px] text-text-faint">
+                      <span className="mr-1.5 rounded bg-card-alt px-1.5 py-0.5 text-[9px] text-accent uppercase">
+                        {ing.source}
+                      </span>
+                      {ing.matchedName}
+                    </p>
+                  </div>
+                  <div className="flex items-baseline gap-1">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="1"
+                      value={ingredientGrams[idx] ?? ing.grams}
+                      onChange={(e) => {
+                        const nextVal = Math.max(0, Number(e.target.value) || 0)
+                        setIngredientGrams((prev) => prev.map((v, i) => (i === idx ? nextVal : v)))
+                      }}
+                      className="w-14 rounded-input border border-hairline bg-surface px-2 py-1 text-right font-mono text-xs text-text outline-none focus:border-accent"
+                    />
+                    <span className="font-mono text-xs text-text-muted">g</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-          <div className="flex gap-2.5">
-            <button
-              type="button"
-              onClick={() => setPortion(String(Math.max(1, portionValue - 25)))}
-              className="flex size-9 items-center justify-center rounded-input border border-hairline text-lg text-text"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              onClick={() => setPortion(String(portionValue + 25))}
-              className="flex size-9 items-center justify-center rounded-input bg-text text-lg text-bg"
-            >
-              +
-            </button>
+        ) : (
+          <div className="flex items-center justify-between rounded-card border border-hairline bg-card px-4 py-3.5">
+            <div>
+              <p className="text-xs text-text-muted">Portion</p>
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.1"
+                  min={1}
+                  value={portion}
+                  onChange={(e) => setPortion(e.target.value)}
+                  className="w-16 bg-transparent font-mono text-base text-text outline-none"
+                />
+                <span className="font-mono text-sm text-text-muted">g</span>
+              </div>
+            </div>
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPortion(String(Math.max(1, portionValue - 25)))}
+                className="flex size-9 items-center justify-center rounded-input border border-hairline text-lg text-text"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                onClick={() => setPortion(String(portionValue + 25))}
+                className="flex size-9 items-center justify-center rounded-input bg-text text-lg text-bg"
+              >
+                +
+              </button>
+            </div>
           </div>
-        </div>
+        )}
         <input type="hidden" name="portionG" value={portionValue} />
         <FieldError message={state?.errors?.portionG?.[0]} />
         <FieldError message={state?.errors?.name?.[0]} />
@@ -159,17 +253,17 @@ function ConfirmForm({ estimate, returnTo, type }: { estimate: FoodPhotoResult; 
             <p className="flex items-baseline gap-1.5">
               {isLow && <span className="font-mono text-base text-warning">≈</span>}
               <span className="font-doto text-4xl font-black text-text">
-                {Math.round(estimate.caloriesEstimate * scale)}
+                {Math.round(totals.calories)}
               </span>
             </p>
           </div>
-          <input type="hidden" name="calories" value={estimate.caloriesEstimate * scale} />
+          <input type="hidden" name="calories" value={totals.calories} />
           <div className="flex flex-col gap-3.5">
             {(
               [
-                ["Protein", "protein", estimate.proteinEstimate, "var(--color-protein)"],
-                ["Carbs", "carbs", estimate.carbsEstimate, "var(--color-carbs)"],
-                ["Fat", "fat", estimate.fatEstimate, "var(--color-fat)"],
+                ["Protein", "protein", totals.protein, "var(--color-protein)"],
+                ["Carbs", "carbs", totals.carbs, "var(--color-carbs)"],
+                ["Fat", "fat", totals.fat, "var(--color-fat)"],
               ] as const
             ).map(([label, field, value, color]) => (
               <div key={field}>
@@ -179,13 +273,27 @@ function ConfirmForm({ estimate, returnTo, type }: { estimate: FoodPhotoResult; 
                   </span>
                   <span className={`font-mono text-sm ${isLow ? "text-warning" : "text-text"}`}>
                     {isLow && "≈ "}
-                    {(value * scale).toFixed(1)} g
+                    {value.toFixed(1)} g
                   </span>
                 </div>
-                <input type="hidden" name={field} value={value * scale} />
+                <input type="hidden" name={field} value={value} />
               </div>
             ))}
           </div>
+
+          {(totals.fiber != null || totals.vitaminB12Mcg != null || totals.vitaminDIu != null || totals.omega3AlaG != null) && (
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-hairline pt-3 font-mono text-[11px] text-text-muted">
+              {totals.fiber != null && <span>Fiber: {totals.fiber.toFixed(1)} g</span>}
+              {totals.vitaminB12Mcg != null && <span>B12: {totals.vitaminB12Mcg.toFixed(2)} mcg</span>}
+              {totals.vitaminDIu != null && <span>Vit D: {Math.round(totals.vitaminDIu)} IU</span>}
+              {totals.omega3AlaG != null && <span>Omega-3: {totals.omega3AlaG.toFixed(2)} g</span>}
+            </div>
+          )}
+
+          {totals.fiber != null && <input type="hidden" name="fiber" value={totals.fiber} />}
+          {totals.vitaminB12Mcg != null && <input type="hidden" name="vitaminB12Mcg" value={totals.vitaminB12Mcg} />}
+          {totals.vitaminDIu != null && <input type="hidden" name="vitaminDIu" value={totals.vitaminDIu} />}
+          {totals.omega3AlaG != null && <input type="hidden" name="omega3AlaG" value={totals.omega3AlaG} />}
         </div>
 
         <div className="flex gap-3">

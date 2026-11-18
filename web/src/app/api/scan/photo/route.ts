@@ -2,7 +2,8 @@ import { auth } from "@/auth"
 import { NextRequest } from "next/server"
 import { checkAndRecordAiUsage } from "@/lib/ai-usage"
 import { getTimezone } from "@/lib/timezone"
-import { estimateFoodFromPhoto } from "@/lib/gemini"
+import { parseMealIngredientsFromPhoto } from "@/lib/gemini"
+import { resolveMealIngredients } from "@/lib/ingredient-resolver"
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
@@ -45,7 +46,8 @@ export async function POST(request: NextRequest) {
   const hint = formData.get("hint")?.toString() || undefined
 
   try {
-    const result = await estimateFoodFromPhoto(base64, file.type || "image/jpeg", hint)
+    const parsed = await parseMealIngredientsFromPhoto(base64, file.type || "image/jpeg", hint)
+    const result = await resolveMealIngredients(parsed)
     return Response.json(result)
   } catch (e) {
     console.error("AI photo scan failed:", e)

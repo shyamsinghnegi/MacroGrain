@@ -52,6 +52,47 @@ async function callGemini(
   return JSON.parse(text)
 }
 
+export type ParsedIngredient = {
+  displayName: string
+  searchQuery: string
+  grams: number
+  preferredDb: "ifct" | "off" | "usda"
+  fallbackPer100g: {
+    calories: number
+    protein: number
+    carbs: number
+    fat: number
+    fiber: number | null
+    vitaminB12Mcg: number | null
+    vitaminDIu: number | null
+    omega3AlaG: number | null
+  }
+}
+
+export type ParsedMealResult = {
+  dishName: string
+  confidence: "high" | "low"
+  notes: string | null
+  ingredients: ParsedIngredient[]
+}
+
+export type ResolvedIngredient = {
+  displayName: string
+  matchedName: string
+  source: "ifct" | "usda" | "off" | "ai"
+  grams: number
+  per100g: {
+    calories: number
+    protein: number
+    carbs: number
+    fat: number
+    fiber: number | null
+    vitaminB12Mcg: number | null
+    vitaminDIu: number | null
+    omega3AlaG: number | null
+  }
+}
+
 export type FoodPhotoResult = {
   name: string
   portionDescription: string
@@ -59,8 +100,13 @@ export type FoodPhotoResult = {
   proteinEstimate: number
   carbsEstimate: number
   fatEstimate: number
+  fiberEstimate?: number | null
+  vitaminB12McgEstimate?: number | null
+  vitaminDIuEstimate?: number | null
+  omega3AlaGEstimate?: number | null
   confidence: "high" | "low"
   notes: string | null
+  ingredients?: ResolvedIngredient[]
 }
 
 const FOOD_PHOTO_SCHEMA = {
@@ -96,6 +142,97 @@ Respond with:
 - notes: a short explanation of what's uncertain (e.g. "Oil quantity not visible"), or null if confidence is high
 
 Always return your best estimate even if uncertain - never refuse to answer.`
+
+const PARSED_MEAL_SCHEMA = {
+  type: "object",
+  properties: {
+    dishName: { type: "string" },
+    confidence: { type: "string", enum: ["high", "low"] },
+    notes: { type: "string", nullable: true },
+    ingredients: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          displayName: { type: "string" },
+          searchQuery: { type: "string" },
+          grams: { type: "number" },
+          preferredDb: { type: "string", enum: ["ifct", "off", "usda"] },
+          fallbackPer100g: {
+            type: "object",
+            properties: {
+              calories: { type: "number" },
+              protein: { type: "number" },
+              carbs: { type: "number" },
+              fat: { type: "number" },
+              fiber: { type: "number", nullable: true },
+              vitaminB12Mcg: { type: "number", nullable: true },
+              vitaminDIu: { type: "number", nullable: true },
+              omega3AlaG: { type: "number", nullable: true },
+            },
+            required: ["calories", "protein", "carbs", "fat"],
+          },
+        },
+        required: ["displayName", "searchQuery", "grams", "preferredDb", "fallbackPer100g"],
+      },
+    },
+  },
+  required: ["dishName", "confidence", "ingredients"],
+}
+
+const PARSED_PHOTO_PROMPT = `You are a nutrition assistant. Decompose this meal into exact individual raw/cooked ingredients with gram weights so they can be looked up in IFCT 2017 (Indian whole foods), Open Food Facts (packaged Indian brands), or USDA.
+
+If the user provided a context paragraph with measurements or ingredients (e.g. "100g raw arhar dal, 1 tsp mustard oil, 2 rotis"), treat those exact quantities as ground truth and honor them strictly instead of guessing.
+
+Respond with:
+- dishName: short, specific dish name
+- confidence: "high" if user gave exact measurements or item is clearly measurable/packaged; "low" for home-cooked mixed dishes without measurements or hidden oil/ghee
+- notes: brief note on assumptions/uncertainties, or null if confidence is high
+- ingredients: 1 to 10 discrete items with:
+  - displayName: human-readable ingredient (e.g. "Arhar dal (raw)", "Mustard oil", "Whole wheat roti")
+  - searchQuery: clean 1-3 word database lookup query (e.g. "red gram dal", "mustard oil", "whole wheat flour")
+  - grams: estimated or user-specified weight in grams (> 0)
+  - preferredDb: "ifct" for Indian dals/atta/spices/veggies/paneer/ghee, "off" for packaged branded products, "usda" for global/fortified items (e.g. nutritional yeast, whey)
+  - fallbackPer100g: accurate per-100g nutrition (calories, protein, carbs, fat, fiber, vitaminB12Mcg, vitaminDIu, omega3AlaG) in case the database lookup misses.`
+
+const PARSED_TEXT_PROMPT = `You are a nutrition assistant. Parse the user's meal description into exact individual ingredients with gram weights for database lookup (IFCT 2017, Open Food Facts, USDA).
+
+If no quantity is specified for an item, assume 1 standard Indian/global serving in grams.
+
+Respond with:
+- dishName: short, specific dish name
+- confidence: "high" if quantities/items are clear, "low" if vague
+- notes: brief uncertainty note or null
+- ingredients: 1 to 10 discrete items (displayName, searchQuery, grams, preferredDb, fallbackPer100g).`
+
+export async function parseMealIngredientsFromPhoto(
+  imageBase64: string,
+  mimeType: string,
+  hint?: string
+): Promise<ParsedMealResult> {
+  const prompt = hint
+    ? `${PARSED_PHOTO_PROMPT}\n\nUser provided context: "${hint}"`
+    : PARSED_PHOTO_PROMPT
+
+  const result = await callGemini(
+    [
+      { text: prompt },
+      { inline_data: { mime_type: mimeType, data: imageBase64 } },
+    ],
+    PARSED_MEAL_SCHEMA
+  )
+  return result as ParsedMealResult
+}
+
+export async function parseMealIngredientsFromText(
+  description: string
+): Promise<ParsedMealResult> {
+  const result = await callGemini(
+    [{ text: `${PARSED_TEXT_PROMPT}\n\nUser description: "${description}"` }],
+    PARSED_MEAL_SCHEMA
+  )
+  return result as ParsedMealResult
+}
 
 export async function estimateFoodFromPhoto(
   imageBase64: string,
@@ -148,6 +285,9 @@ export type NutritionLabelResult = {
   fiberPerServing: number | null
   sugarsPerServing: number | null
   sodiumMgPerServing: number | null
+  vitaminB12McgPerServing?: number | null
+  vitaminDIuPerServing?: number | null
+  omega3AlaGPerServing?: number | null
   flaggedFields: string[]
 }
 
@@ -163,6 +303,9 @@ const NUTRITION_LABEL_SCHEMA = {
     fiberPerServing: { type: "number", nullable: true },
     sugarsPerServing: { type: "number", nullable: true },
     sodiumMgPerServing: { type: "number", nullable: true },
+    vitaminB12McgPerServing: { type: "number", nullable: true },
+    vitaminDIuPerServing: { type: "number", nullable: true },
+    omega3AlaGPerServing: { type: "number", nullable: true },
     flaggedFields: { type: "array", items: { type: "string" } },
   },
   required: ["flaggedFields"],

@@ -72,6 +72,10 @@ export async function createAiFoodAndLog(
     protein: formData.get("protein"),
     carbs: formData.get("carbs"),
     fat: formData.get("fat"),
+    fiber: formData.get("fiber") || undefined,
+    vitaminB12Mcg: formData.get("vitaminB12Mcg") || undefined,
+    vitaminDIu: formData.get("vitaminDIu") || undefined,
+    omega3AlaG: formData.get("omega3AlaG") || undefined,
     returnTo: formData.get("returnTo") ?? undefined,
     date: formData.get("date") ?? undefined,
     hour: formData.get("hour") ?? undefined,
@@ -82,8 +86,22 @@ export async function createAiFoodAndLog(
     return { errors: validated.error.flatten().fieldErrors }
   }
 
-  const { name, portionG, calories, protein, carbs, fat, returnTo, date, hour, timezone } =
-    validated.data
+  const {
+    name,
+    portionG,
+    calories,
+    protein,
+    carbs,
+    fat,
+    fiber,
+    vitaminB12Mcg,
+    vitaminDIu,
+    omega3AlaG,
+    returnTo,
+    date,
+    hour,
+    timezone,
+  } = validated.data
   const ratio = 100 / portionG
 
   const [food] = await db
@@ -94,6 +112,10 @@ export async function createAiFoodAndLog(
       proteinPer100g: protein * ratio,
       carbsPer100g: carbs * ratio,
       fatPer100g: fat * ratio,
+      fiberPer100g: fiber != null ? fiber * ratio : null,
+      vitaminB12Per100g: vitaminB12Mcg != null ? vitaminB12Mcg * ratio : null,
+      vitaminDPer100g: vitaminDIu != null ? vitaminDIu * ratio : null,
+      omega3AlaPer100g: omega3AlaG != null ? omega3AlaG * ratio : null,
       source: "ai",
     })
     .returning({ id: foods.id })
@@ -109,6 +131,10 @@ export async function createAiFoodAndLog(
     protein,
     carbs,
     fat,
+    fiber: fiber ?? null,
+    vitaminB12Mcg: vitaminB12Mcg ?? null,
+    vitaminDIu: vitaminDIu ?? null,
+    omega3AlaG: omega3AlaG ?? null,
     source: "ai_photo",
     datetime,
   })
@@ -139,6 +165,9 @@ export async function createLabelFoodAndLog(
     fiber: formData.get("fiber") || undefined,
     sugars: formData.get("sugars") || undefined,
     sodiumMg: formData.get("sodiumMg") || undefined,
+    vitaminB12Mcg: formData.get("vitaminB12Mcg") || undefined,
+    vitaminDIu: formData.get("vitaminDIu") || undefined,
+    omega3AlaG: formData.get("omega3AlaG") || undefined,
     returnTo: formData.get("returnTo") ?? undefined,
     date: formData.get("date") ?? undefined,
     hour: formData.get("hour") ?? undefined,
@@ -160,6 +189,9 @@ export async function createLabelFoodAndLog(
     fiber,
     sugars,
     sodiumMg,
+    vitaminB12Mcg,
+    vitaminDIu,
+    omega3AlaG,
     returnTo,
     date,
     hour,
@@ -180,6 +212,9 @@ export async function createLabelFoodAndLog(
       fiberPer100g: fiber != null ? fiber * ratio : null,
       sugarsPer100g: sugars != null ? sugars * ratio : null,
       sodiumPer100g: sodiumG != null ? sodiumG * ratio : null,
+      vitaminB12Per100g: vitaminB12Mcg != null ? vitaminB12Mcg * ratio : null,
+      vitaminDPer100g: vitaminDIu != null ? vitaminDIu * ratio : null,
+      omega3AlaPer100g: omega3AlaG != null ? omega3AlaG * ratio : null,
       source: "ai",
     })
     .returning({ id: foods.id })
@@ -199,6 +234,9 @@ export async function createLabelFoodAndLog(
     fiber: fiber ?? null,
     sugars: sugars ?? null,
     sodium: sodiumG ?? null,
+    vitaminB12Mcg: vitaminB12Mcg ?? null,
+    vitaminDIu: vitaminDIu ?? null,
+    omega3AlaG: omega3AlaG ?? null,
     source: "ai_photo",
     datetime,
   })
@@ -268,6 +306,9 @@ export async function logEntry(
     fiber: food.fiberPer100g != null ? food.fiberPer100g * ratio : null,
     sugars: food.sugarsPer100g != null ? food.sugarsPer100g * ratio : null,
     sodium: food.sodiumPer100g != null ? food.sodiumPer100g * ratio : null,
+    vitaminB12Mcg: food.vitaminB12Per100g != null ? food.vitaminB12Per100g * ratio : null,
+    vitaminDIu: food.vitaminDPer100g != null ? food.vitaminDPer100g * ratio : null,
+    omega3AlaG: food.omega3AlaPer100g != null ? food.omega3AlaPer100g * ratio : null,
     source,
     datetime,
   })
