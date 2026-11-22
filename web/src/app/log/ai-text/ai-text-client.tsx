@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Skeleton } from "@/components/skeleton"
+import { PresetPicker } from "@/components/preset-picker"
+import { GrainBuddy } from "@/components/grain-buddy"
 import { Sparkles, ArrowLeft } from "lucide-react"
 
 export function AiTextClient() {
@@ -11,6 +13,8 @@ export function AiTextClient() {
   const initialQ = searchParams.get("q") || ""
   
   const [description, setDescription] = useState(initialQ)
+  const [savePreset, setSavePreset] = useState(false)
+  const [presetName, setPresetName] = useState("")
   const [analyzing, setAnalyzing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -20,6 +24,16 @@ export function AiTextClient() {
     setError(null)
 
     try {
+      if (savePreset && description.trim().length > 0) {
+        fetch("/api/presets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: presetName.trim() || description.trim().slice(0, 40),
+            descriptionText: description.trim(),
+          }),
+        }).catch(() => {})
+      }
       const res = await fetch("/api/scan/text", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -48,6 +62,7 @@ export function AiTextClient() {
     return (
       <div className="fixed inset-0 z-30 flex flex-col bg-bg-deep px-8">
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6">
+          <GrainBuddy mood="scan" size={52} />
           <div className="flex items-center gap-1.5 font-mono text-xs text-accent">
             <span className="size-1.5 animate-pulse rounded-full bg-accent" />
             ANALYZING DESCRIPTION…
@@ -99,12 +114,19 @@ export function AiTextClient() {
           </p>
         </div>
 
-        <div className="relative">
+        <div className="relative flex flex-col gap-3">
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="e.g. 1 large bowl of ghiya ki sabji made with 1 tbsp ghee and 2 whole wheat rotis"
             className="w-full h-48 resize-none rounded-2xl bg-card border border-hairline p-5 text-base text-text placeholder-text-faint outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+          />
+          <PresetPicker
+            onSelect={(txt) => setDescription(txt)}
+            savePreset={savePreset}
+            onSavePresetChange={setSavePreset}
+            presetName={presetName}
+            onPresetNameChange={setPresetName}
           />
         </div>
 

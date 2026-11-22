@@ -6,6 +6,8 @@ import { BrowserMultiFormatReader } from "@zxing/browser"
 import { X, Zap, Camera, Image as ImageIcon } from "lucide-react"
 import Link from "next/link"
 import { Skeleton } from "@/components/skeleton"
+import { PresetPicker } from "@/components/preset-picker"
+import { GrainBuddy } from "@/components/grain-buddy"
 
 type ScanState = "idle" | "searching" | "found" | "not_found" | "camera_error"
 type ScanMode = "barcode" | "ai_photo"
@@ -25,6 +27,8 @@ export function ScanClient() {
   const [capturedPreview, setCapturedPreview] = useState<string | null>(null)
   const [pendingPhoto, setPendingPhoto] = useState<{ kind: "photo"; blob: Blob } | null>(null)
   const [hintText, setHintText] = useState("")
+  const [savePreset, setSavePreset] = useState(false)
+  const [presetName, setPresetName] = useState("")
   const [torchSupported, setTorchSupported] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
   const [tapFocusSupported, setTapFocusSupported] = useState(false)
@@ -232,6 +236,8 @@ export function ScanClient() {
     setCapturingKind(null)
     setPendingPhoto(null)
     setHintText("")
+    setSavePreset(false)
+    setPresetName("")
     setCapturedPreview((prev) => {
       if (prev) URL.revokeObjectURL(prev)
       return null
@@ -244,6 +250,16 @@ export function ScanClient() {
     const previewUrl = URL.createObjectURL(blob)
     setCapturedPreview(previewUrl)
     try {
+      if (savePreset && hint && hint.trim().length > 0) {
+        fetch("/api/presets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: presetName.trim() || hint.trim().slice(0, 40),
+            descriptionText: hint.trim(),
+          }),
+        }).catch(() => {})
+      }
       const formData = new FormData()
       formData.set("photo", blob, "capture.jpg")
       if (hint && hint.trim().length > 0) {
@@ -517,6 +533,7 @@ export function ScanClient() {
           )}
           <div className="absolute inset-0 bg-bg-deep/60" />
           <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 px-8">
+            <GrainBuddy mood="scan" size={52} />
             <div className="flex items-center gap-1.5 font-mono text-xs text-accent">
               <span className="size-1.5 animate-pulse rounded-full bg-accent" />
               {capturingKind === "label" ? "READING LABEL…" : "ANALYZING MEAL…"}
@@ -568,6 +585,14 @@ export function ScanClient() {
                 onChange={(e) => setHintText(e.target.value)}
                 placeholder="E.g. cooked in 1 tbsp ghee, 2 cups of rice..."
                 className="h-24 w-full resize-none rounded-2xl bg-white/10 p-4 text-sm text-white placeholder-white/40 shadow-inner backdrop-blur-md outline-none focus:bg-white/15 focus:ring-1 focus:ring-accent"
+              />
+              <PresetPicker
+                onSelect={(txt) => setHintText(txt)}
+                savePreset={savePreset}
+                onSavePresetChange={setSavePreset}
+                presetName={presetName}
+                onPresetNameChange={setPresetName}
+                darkOverlay
               />
             </div>
             <div className="flex gap-3">
