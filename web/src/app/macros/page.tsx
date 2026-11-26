@@ -4,7 +4,7 @@ import { foodLogs, profiles, weightLogs } from "@/db/schema"
 import { and, eq, gte, lt, desc } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { resolveTarget, dailyExtendedLimits, dailyMacroTargets } from "@/lib/targets"
+import { resolveTarget, dailyExtendedLimits, dailyMacroTargets, MICRONUTRIENT_TARGETS } from "@/lib/targets"
 import { dayBounds } from "@/lib/dates"
 import { SegBar } from "@/components/seg-bar"
 
@@ -42,6 +42,9 @@ export default async function MacrosPage() {
         fiber: foodLogs.fiber,
         sugars: foodLogs.sugars,
         sodium: foodLogs.sodium,
+        vitaminB12Mcg: foodLogs.vitaminB12Mcg,
+        vitaminDIu: foodLogs.vitaminDIu,
+        omega3AlaG: foodLogs.omega3AlaG,
       })
       .from(foodLogs)
       .where(
@@ -76,6 +79,9 @@ export default async function MacrosPage() {
     fiber: sum((e) => e.fiber),
     sugars: sum((e) => e.sugars),
     sodium: sum((e) => e.sodium) * 1000, // stored in grams, displayed/limited in mg
+    vitaminB12Mcg: sum((e) => e.vitaminB12Mcg),
+    vitaminDIu: sum((e) => e.vitaminDIu),
+    omega3AlaG: sum((e) => e.omega3AlaG),
   }
 
   const coreRows = [
@@ -113,6 +119,27 @@ export default async function MacrosPage() {
       limit: limits.sodiumMg,
       unit: "mg",
       show: hasAny((e) => e.sodium),
+    },
+    {
+      label: "Vitamin B12",
+      value: consumed.vitaminB12Mcg,
+      limit: MICRONUTRIENT_TARGETS.vitaminB12Mcg,
+      unit: "mcg",
+      show: hasAny((e) => e.vitaminB12Mcg),
+    },
+    {
+      label: "Vitamin D",
+      value: consumed.vitaminDIu,
+      limit: MICRONUTRIENT_TARGETS.vitaminDIu,
+      unit: "IU",
+      show: hasAny((e) => e.vitaminDIu),
+    },
+    {
+      label: "Omega-3 (ALA)",
+      value: consumed.omega3AlaG,
+      limit: MICRONUTRIENT_TARGETS.omega3AlaG,
+      unit: "g",
+      show: hasAny((e) => e.omega3AlaG),
     },
   ].filter((row) => row.show)
 

@@ -72,3 +72,18 @@ export function dailyMacroTargets(calorieTarget: number, weightKg: number) {
 
   return { proteinG, carbsG, fatG }
 }
+
+export const MICRONUTRIENT_TARGETS = {
+  vitaminB12Mcg: 2.4,
+  vitaminDIu: 600,
+  fiberG: 30,
+  omega3AlaG: 1.6,
+} as const
+
+export function activityLevelFromSteps(avgSteps: number): "sedentary" | "light" | "moderate" | "active" | "very_active" {
+  if (avgSteps < 5000) return "sedentary"
+  if (avgSteps < 7500) return "light"
+  if (avgSteps < 10000) return "moderate"
+  if (avgSteps < 12500) return "active"
+  return "very_active"
+}
