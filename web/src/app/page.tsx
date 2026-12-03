@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import { auth, signIn } from "@/auth"
 import { db } from "@/db"
-import { foodLogs, profiles, weightLogs } from "@/db/schema"
+import { foodLogs, profiles, weightLogs, sunLogs, activityLogs } from "@/db/schema"
 import { and, eq, gte, lt, sum, desc } from "drizzle-orm"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -17,6 +17,9 @@ import { CalorieChart } from "@/components/calorie-chart"
 import { WaterWidget } from "@/components/water-widget"
 import { todayWaterTotal } from "@/app/water/actions"
 import { OnboardingCookieSync } from "@/components/onboarding-cookie-sync"
+import { MicronutrientStrip } from "@/components/micronutrient-strip"
+import { GrainBuddy, type BuddyMood } from "@/components/grain-buddy"
+import { AnimatedNumber } from "@/components/animated-number"
 
 async function signInWithGoogle() {
   "use server"
@@ -51,24 +54,22 @@ export default async function Home({
 
   const tz = profile.timezone
   const { startOfDay, startOfNextDay } = dayBounds(new Date(), tz)
+  const todayDateParam = toDateParam(new Date(), tz)
 
   const rangeDays = chartRanges[chartRange]
   const rangeStart = new Date(startOfDay.getTime() - (rangeDays - 1) * 86_400_000)
 
-  // These four queries are independent of each other (only `profile`/`tz`
-  // above are a real dependency), but were previously awaited one after
-  // another - each is a separate network round-trip to D1's REST API (not
-  // a local DB call), so sequential awaits summed their latencies instead
-  // of overlapping. Running them concurrently cuts this page's D1 wait
-  // time roughly 4x (confirmed the page issues exactly these 4 queries
-  // plus the profile lookup already done above).
-  const [todayTotalsResult, latestWeight, waterConsumedMl] = await Promise.all([
+  const [todayTotalsResult, latestWeight, waterConsumedMl, todaySun, todayActivity] = await Promise.all([
     db
       .select({
         calories: sum(foodLogs.calories),
         protein: sum(foodLogs.protein),
         carbs: sum(foodLogs.carbs),
         fat: sum(foodLogs.fat),
+        fiber: sum(foodLogs.fiber),
+        vitaminB12Mcg: sum(foodLogs.vitaminB12Mcg),
+        vitaminDIu: sum(foodLogs.vitaminDIu),
+        omega3AlaG: sum(foodLogs.omega3AlaG),
       })
       .from(foodLogs)
       .where(
@@ -83,6 +84,12 @@ export default async function Home({
       orderBy: desc(weightLogs.date),
     }),
     todayWaterTotal(session.user.id, startOfDay, startOfNextDay),
+    db.query.sunLogs.findFirst({
+      where: and(eq(sunLogs.userId, session.user.id), eq(sunLogs.date, todayDateParam)),
+    }),
+    db.query.activityLogs.findFirst({
+      where: and(eq(activityLogs.userId, session.user.id), eq(activityLogs.date, todayDateParam)),
+    }),
   ])
   const todayTotals = todayTotalsResult[0]
 
@@ -91,6 +98,10 @@ export default async function Home({
     protein: Number(todayTotals?.protein ?? 0),
     carbs: Number(todayTotals?.carbs ?? 0),
     fat: Number(todayTotals?.fat ?? 0),
+    fiber: Number(todayTotals?.fiber ?? 0),
+    vitaminB12Mcg: Number(todayTotals?.vitaminB12Mcg ?? 0),
+    vitaminDIu: Number(todayTotals?.vitaminDIu ?? 0),
+    omega3AlaG: Number(todayTotals?.omega3AlaG ?? 0),
   }
 
   const hasLoggedToday = consumed.calories > 0
@@ -103,6 +114,14 @@ export default async function Home({
   )
 
   const macroTargets = dailyMacroTargets(target, latestWeight?.weightKg ?? 70)
+
+  const buddyMood: BuddyMood = todaySun
+    ? "sun"
+    : consumed.protein >= macroTargets.proteinG
+      ? "celebrate"
+      : waterConsumedMl >= profile.waterGoalMl
+        ? "bloom"
+        : "idle"
 
   const macros = [
     { label: "PROTEIN", value: consumed.protein, limit: macroTargets.proteinG, color: "var(--color-protein)" },
@@ -139,20 +158,25 @@ export default async function Home({
         href="/macros"
         className="relative z-10 mx-4 block rounded-hero bg-surface p-6 shadow-hero transition-opacity active:opacity-80 sm:mx-6"
       >
-        <p className="label-mono font-doto text-[11px] tracking-[0.18em] text-text-muted uppercase">
-          Today
-        </p>
-        <p className="mt-2 font-doto text-5xl font-black text-text">
-          {Math.round(consumed.calories)}
-          <span className="ml-2 font-sans text-lg font-normal text-text-muted">
-            / {target} kcal
-          </span>
-        </p>
-        <p className="mt-1 font-mono text-sm text-text-muted">
-          {remaining >= 0
-            ? `${Math.round(remaining)} kcal remaining`
-            : `${Math.round(-remaining)} kcal over`}
-        </p>
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="label-mono font-doto text-[11px] tracking-[0.18em] text-text-muted uppercase">
+              Today
+            </p>
+            <p className="mt-2 font-doto text-5xl font-black text-text">
+              <AnimatedNumber value={consumed.calories} />
+              <span className="ml-2 font-sans text-lg font-normal text-text-muted">
+                / {target} kcal
+              </span>
+            </p>
+            <p className="mt-1 font-mono text-sm text-text-muted">
+              {remaining >= 0
+                ? `${Math.round(remaining)} kcal remaining`
+                : `${Math.round(-remaining)} kcal over`}
+            </p>
+          </div>
+          {profile.showCompanion && <GrainBuddy mood={buddyMood} size={42} />}
+        </div>
         <div className="mt-4">
           <SegBar
             filled={calorieBlocksFilled}
@@ -222,6 +246,25 @@ export default async function Home({
           </div>
         ))}
         <WaterWidget consumedMl={waterConsumedMl} goalMl={profile.waterGoalMl} />
+        <MicronutrientStrip
+          fiberG={consumed.fiber}
+          vitaminB12Mcg={consumed.vitaminB12Mcg}
+          vitaminDIu={consumed.vitaminDIu}
+          omega3AlaG={consumed.omega3AlaG}
+          middaySunDone={Boolean(todaySun)}
+          dateParam={todayDateParam}
+        />
+        {todayActivity && (
+          <div className="flex items-center justify-between rounded-card bg-card px-4 py-3 shadow-card">
+            <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
+              Steps
+            </p>
+            <p className="font-mono text-sm text-text">
+              {todayActivity.steps.toLocaleString()}
+              <span className="ml-1 text-xs text-text-muted">/ 8,000</span>
+            </p>
+          </div>
+        )}
       </div>
 
       <OnboardingCookieSync />

@@ -1,3 +1,8 @@
+"use client"
+
+import { useEffect, useRef } from "react"
+import gsap from "gsap"
+
 // Calorie-vs-target bar chart for the dashboard's weekly/monthly view.
 // One bar per day: lime if at/under target, warning-orange if over —
 // same semantic as the weight-delta coloring on /weight.
@@ -16,6 +21,26 @@ export function CalorieChart({
   days: DayTotal[]
   target: number
 }) {
+  const svgRef = useRef<SVGSVGElement>(null)
+
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const bars = svg.querySelectorAll("rect[data-bar]")
+    if (bars.length === 0) return
+
+    const mm = gsap.matchMedia()
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.fromTo(
+        bars,
+        { scaleY: 0, transformOrigin: "bottom center" },
+        { scaleY: 1, duration: 0.35, stagger: 0.025, ease: "power2.out" }
+      )
+    })
+
+    return () => mm.revert()
+  }, [days])
+
   if (days.length === 0) {
     return (
       <div className="flex h-[140px] items-center justify-center rounded-card border border-dashed border-hairline">
@@ -40,6 +65,7 @@ export function CalorieChart({
   return (
     <div className="flex flex-col gap-2">
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="w-full"
         role="img"
@@ -61,6 +87,7 @@ export function CalorieChart({
           return (
             <rect
               key={day.date}
+              data-bar="true"
               x={x}
               y={y}
               width={barWidth}

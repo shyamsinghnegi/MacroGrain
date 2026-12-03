@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
           <div style={tick("bottom")} />
           <div style={tick("left")} />
           <div style={tick("right")} />
-          {/* seed - two arcs meeting in a point, approximated as a rotated rounded square */}
+          {/* seed - two arcs meeting vertically, matching icon.svg */}
           <div
             style={{
               position: "absolute",
@@ -85,8 +85,8 @@ export async function GET(request: NextRequest) {
               top: size / 2 - size * 0.12,
               left: size / 2 - size * 0.12,
               border: `${size * 0.035}px solid ${accent}`,
-              borderRadius: "50% 8% 50% 8%",
-              transform: "rotate(45deg)",
+              borderRadius: "8% 50% 8% 50%",
+              transform: "rotate(-45deg)",
               display: "flex",
             }}
           />

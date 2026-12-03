@@ -7,6 +7,7 @@ import Link from "next/link"
 import { getOrComputeWeeklySummary } from "@/lib/weekly-summary"
 import { acceptWeeklyTarget } from "./actions"
 import { Button } from "@/components/button"
+import { GrainBuddy } from "@/components/grain-buddy"
 
 // Real weekly TDEE checkpoint - see design_handoff_macrograin screens 12/13
 // ("Weekly summary — TDEE update" / "sparse data"), previously built only
@@ -87,15 +88,18 @@ export default async function WeeklySummaryPage() {
             </div>
           </div>
 
-          <div className="my-4 flex items-center gap-2.5 rounded-card border border-accent/25 bg-accent/8 px-3.5 py-2.5">
-            <div className="flex gap-1">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className="h-2 w-3.5 rounded-[2px] bg-accent" />
-              ))}
+          <div className="my-4 flex items-center justify-between gap-2.5 rounded-card border border-accent/25 bg-accent/8 px-3.5 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex gap-1">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="h-2 w-3.5 rounded-[2px] bg-accent" />
+                ))}
+              </div>
+              <p className="font-mono text-xs text-accent">
+                HIGH CONFIDENCE · {summary.daysLogged} / 7 days logged
+              </p>
             </div>
-            <p className="font-mono text-xs text-accent">
-              HIGH CONFIDENCE · {summary.daysLogged} / 7 days logged
-            </p>
+            <GrainBuddy mood="celebrate" size={28} />
           </div>
 
           <p className="mb-2.5 label-mono font-doto text-[10px] tracking-[0.18em] text-text-faint uppercase">
