@@ -14,6 +14,9 @@ import {
   weeklyTargetUpdates,
   aiUsageLogs,
   waterLogs,
+  mealPresets,
+  sunLogs,
+  activityLogs,
 } from "@/db/schema"
 import { and, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
@@ -109,6 +112,9 @@ export async function deleteAccount() {
   await db.delete(weeklyTargetUpdates).where(eq(weeklyTargetUpdates.userId, userId))
   await db.delete(aiUsageLogs).where(eq(aiUsageLogs.userId, userId))
   await db.delete(waterLogs).where(eq(waterLogs.userId, userId))
+  await db.delete(mealPresets).where(eq(mealPresets.userId, userId))
+  await db.delete(sunLogs).where(eq(sunLogs.userId, userId))
+  await db.delete(activityLogs).where(eq(activityLogs.userId, userId))
   await db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId))
   await db.delete(profiles).where(eq(profiles.userId, userId))
   await db.delete(sessions).where(eq(sessions.userId, userId))
@@ -116,4 +122,17 @@ export async function deleteAccount() {
   await db.delete(users).where(eq(users.id, userId))
 
   await signOut({ redirectTo: "/" })
+}
+
+export async function generateSyncToken() {
+  const session = await auth()
+  if (!session?.user?.id) redirect("/")
+
+  const token = `mg_${crypto.randomUUID().replace(/-/g, "")}`
+  await db
+    .update(profiles)
+    .set({ syncToken: token, updatedAt: new Date() })
+    .where(eq(profiles.userId, session.user.id))
+
+  redirect("/settings?toast=Sync+token+generated")
 }

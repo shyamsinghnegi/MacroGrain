@@ -9,6 +9,7 @@ import { ToastFromParam } from "@/components/toast"
 import { RemindersToggle } from "@/components/reminders-toggle"
 import { UnitToggle } from "@/components/unit-toggle"
 import { DeleteAccountButton } from "@/components/delete-account-button"
+import { StepSyncCard } from "@/components/step-sync-card"
 
 // Settings — see design_handoff_macrograin/weekly+goals+accountandsettings.png
 // screen 15 "Account & settings": profile row, DATA SOURCES section with
@@ -131,6 +132,7 @@ export default async function SettingsPage() {
           </Link>
 
           <RemindersToggle enabled={profile.remindersEnabled} />
+          <StepSyncCard syncToken={profile.syncToken} />
         </div>
       </div>
 

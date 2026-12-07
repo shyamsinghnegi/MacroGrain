@@ -7,6 +7,8 @@ import { ToastFromParam } from "@/components/toast";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { DayRolloverRefresh } from "@/components/day-rollover-refresh";
 import { PageTransition } from "@/components/page-transition";
+import { BootSplash } from "@/components/boot-splash";
+import { NativeHealthSync } from "@/components/native-health-sync";
 import { auth } from "@/auth";
 import { getThemeSettings } from "@/lib/theme";
 import { hasCompletedOnboarding } from "@/lib/onboarding";
@@ -131,12 +133,14 @@ export default async function RootLayout({
       className={`${doto.variable} ${ibmPlexMono.variable} ${ibmPlexSans.variable} ${orbitron.variable} ${rajdhani.variable} ${playfairDisplay.variable} ${lora.variable} ${cormorantGaramond.variable} h-full antialiased`}
     >
       <body data-font={fontStyle} className="min-h-full flex flex-col">
+        <BootSplash />
         <PageTransition>
           <main className="flex flex-1 flex-col">{children}</main>
         </PageTransition>
         {session?.user && onboarded && <BottomNav />}
         {session?.user && <TimezoneSync />}
         {session?.user && <DayRolloverRefresh />}
+        {session?.user && <NativeHealthSync />}
         <Suspense fallback={null}>
           <ToastFromParam />
         </Suspense>
