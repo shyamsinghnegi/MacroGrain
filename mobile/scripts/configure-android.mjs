@@ -197,6 +197,7 @@ public class MainActivity extends BridgeActivity {
                     super.onReceivedHttpError(view, request, errorResponse);
                 }
             });
+            this.bridge.getWebView().loadUrl("https://macro-grain.vercel.app");
         }
     }
 }
