@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#0a0a0a",
+          background: "#1a0d2e",
           borderRadius: size * 0.21,
         }}
       >

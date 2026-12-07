@@ -4,15 +4,9 @@ import { users, verificationTokens } from "@/db/schema"
 import { and, eq, gt, like } from "drizzle-orm"
 import { encode } from "next-auth/jwt"
 import { NextRequest, NextResponse } from "next/server"
-import { createHash, randomInt } from "crypto"
+import { createPairingCode, hashPairingCode } from "@/lib/mobile-pair"
 
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-const TTL_MS = 5 * 60 * 1000
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60
-
-function hashCode(code: string) {
-  return createHash("sha256").update(`mobile-pair:${code}`).digest("hex")
-}
 
 export async function GET() {
   const session = await auth()
@@ -20,21 +14,7 @@ export async function GET() {
     return new Response(null, { status: 401 })
   }
 
-  let code = ""
-  for (let i = 0; i < 6; i++) {
-    code += ALPHABET[randomInt(ALPHABET.length)]
-  }
-
-  const identifier = `mobile-pair:${session.user.id}`
-  const expires = new Date(Date.now() + TTL_MS)
-
-  await db.delete(verificationTokens).where(eq(verificationTokens.identifier, identifier))
-  await db.insert(verificationTokens).values({
-    identifier,
-    token: hashCode(code),
-    expires,
-  })
-
+  const { code, expires } = await createPairingCode(session.user.id)
   return Response.json({ code, expiresAt: expires.toISOString() })
 }
 
@@ -45,7 +25,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Enter the 6-character pairing code." }, { status: 400 })
   }
 
-  const tokenHash = hashCode(rawCode)
+  const tokenHash = hashPairingCode(rawCode)
   const now = new Date()
 
   const row = await db.query.verificationTokens.findFirst({

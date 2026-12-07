@@ -1,6 +1,24 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+
+type CapacitorAuthWindow = Window & {
+  Capacitor?: {
+    isNativePlatform?: () => boolean
+    Plugins?: {
+      Browser?: {
+        open: (opts: { url: string }) => Promise<void>
+        close: () => Promise<void>
+      }
+      App?: {
+        addListener: (
+          event: "appUrlOpen",
+          cb: (data: { url: string }) => void
+        ) => Promise<{ remove: () => void }>
+      }
+    }
+  }
+}
 
 export function MobilePairLogin() {
   const [open, setOpen] = useState(false)
@@ -8,16 +26,16 @@ export function MobilePairLogin() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (code.trim().length !== 6 || pending) return
+  async function exchangeCode(rawCode: string) {
+    const clean = rawCode.trim().toUpperCase()
+    if (clean.length !== 6) return
     setPending(true)
     setError(null)
     try {
       const res = await fetch("/api/auth/mobile-pair", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code.trim().toUpperCase() }),
+        body: JSON.stringify({ code: clean }),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
@@ -32,20 +50,58 @@ export function MobilePairLogin() {
     }
   }
 
+  useEffect(() => {
+    const win = window as CapacitorAuthWindow
+    if (!win.Capacitor?.isNativePlatform?.()) return
+    const appPlugin = win.Capacitor.Plugins?.App
+    if (!appPlugin) return
+
+    let handle: { remove: () => void } | null = null
+    appPlugin
+      .addListener("appUrlOpen", async ({ url }) => {
+        try {
+          const parsed = new URL(url)
+          if (parsed.protocol === "app.macrograin.mobile:" && parsed.host === "auth") {
+            const deepCode = parsed.searchParams.get("code")
+            await win.Capacitor?.Plugins?.Browser?.close().catch(() => {})
+            if (deepCode) {
+              await exchangeCode(deepCode)
+            }
+          }
+        } catch {
+          // ignore malformed deep link
+        }
+      })
+      .then((h) => {
+        handle = h
+      })
+      .catch(() => {})
+
+    return () => {
+      handle?.remove()
+    }
+  }, [])
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (pending) return
+    await exchangeCode(code)
+  }
+
   if (!open) {
     return (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-1 text-center font-mono text-[11px] text-text-muted underline"
+        className="w-full rounded-pill border-[1.5px] border-hairline bg-card py-3.5 text-sm font-semibold text-text-muted transition-colors hover:text-text"
       >
-        Using the Android app? Sign in with pairing code
+        Sign in with pairing code
       </button>
     )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-1 flex flex-col gap-2 rounded-card border border-hairline bg-card p-3">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-card border border-hairline bg-card p-3">
       <div className="flex gap-2">
         <input
           type="text"

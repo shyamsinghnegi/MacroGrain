@@ -2,8 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
+const resDir = path.join(root, "android/app/src/main/res");
 const manifestPath = path.join(root, "android/app/src/main/AndroidManifest.xml");
-const stringsPath = path.join(root, "android/app/src/main/res/values/strings.xml");
+const stringsPath = path.join(resDir, "values/strings.xml");
 
 let manifest = fs.readFileSync(manifestPath, "utf8");
 
@@ -13,6 +14,13 @@ if (!manifest.includes("ACTION_SHOW_PERMISSIONS_RATIONALE")) {
     `
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="app.macrograin.mobile" android:host="auth" />
             </intent-filter>
         </activity>
 
@@ -32,7 +40,8 @@ if (!manifest.includes("ACTION_SHOW_PERMISSIONS_RATIONALE")) {
 if (!manifest.includes("android.permission.health.READ_STEPS")) {
   manifest = manifest.replace(
     "</manifest>",
-    `    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    `    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
 
     <queries>
@@ -53,4 +62,87 @@ if (!strings.includes("health_connect_privacy_policy_url")) {
   fs.writeFileSync(stringsPath, strings, "utf8");
 }
 
-console.log("Configured AndroidManifest.xml and strings.xml for Health Connect.");
+// Dark purple (#1a0d2e) adaptive icon background + lime (#c6f24d) reticle seed foreground
+const bgXml = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#1a0d2e</color>
+</resources>
+`;
+fs.writeFileSync(path.join(resDir, "values/ic_launcher_background.xml"), bgXml, "utf8");
+
+const fgXml = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <group
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:translateX="38"
+        android:translateY="38">
+        <path
+            android:pathData="M 116.93,32.08 A 70,70 0 0,1 167.92,83.07"
+            android:strokeWidth="6"
+            android:strokeColor="#c6f24d"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M 167.92,116.93 A 70,70 0 0,1 116.93,167.92"
+            android:strokeWidth="6"
+            android:strokeColor="#c6f24d"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M 83.07,167.92 A 70,70 0 0,1 32.08,116.93"
+            android:strokeWidth="6"
+            android:strokeColor="#c6f24d"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M 32.08,83.07 A 70,70 0 0,1 83.07,32.08"
+            android:strokeWidth="6"
+            android:strokeColor="#c6f24d"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M 100,16 L 100,30 M 100,170 L 100,184 M 16,100 L 30,100 M 170,100 L 184,100"
+            android:strokeWidth="6"
+            android:strokeColor="#c6f24d"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M 100,55 C 122,75 130,100 100,145 C 70,100 78,75 100,55 Z"
+            android:strokeWidth="7"
+            android:strokeColor="#c6f24d"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M 100,65 L 100,135"
+            android:strokeWidth="5"
+            android:strokeColor="#c6f24d"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
+`;
+fs.mkdirSync(path.join(resDir, "drawable"), { recursive: true });
+fs.writeFileSync(path.join(resDir, "drawable/ic_launcher_foreground.xml"), fgXml, "utf8");
+
+const anydpiDir = path.join(resDir, "mipmap-anydpi-v26");
+fs.mkdirSync(anydpiDir, { recursive: true });
+const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+`;
+fs.writeFileSync(path.join(anydpiDir, "ic_launcher.xml"), adaptiveIconXml, "utf8");
+fs.writeFileSync(path.join(anydpiDir, "ic_launcher_round.xml"), adaptiveIconXml, "utf8");
+
+// Remove Capacitor's default PNG foreground/background assets if present so our vector icon wins
+for (const entry of fs.readdirSync(resDir)) {
+  if (entry.startsWith("mipmap-") && entry !== "mipmap-anydpi-v26") {
+    for (const file of ["ic_launcher_foreground.png", "ic_launcher_background.png"]) {
+      const p = path.join(resDir, entry, file);
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+  }
+}
+const drawableV24Fg = path.join(resDir, "drawable-v24/ic_launcher_foreground.xml");
+if (fs.existsSync(drawableV24Fg)) fs.unlinkSync(drawableV24Fg);
+
+console.log("Configured AndroidManifest.xml, strings.xml, and dark purple launcher icon.");

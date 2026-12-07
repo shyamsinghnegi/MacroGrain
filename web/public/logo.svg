@@ -1,5 +1,5 @@
 <svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="200" height="200" rx="42" fill="#0a0a0a" />
+  <rect width="200" height="200" rx="42" fill="#1a0d2e" />
   <!-- Ring built as 4 explicit 62-degree arcs (not one dashed circle) so a
        gap of exactly 14 degrees is left on each side of every tick (0/90/
        180/270deg), guaranteeing the tick always sits in open space -

@@ -1,7 +1,6 @@
 import Link from "next/link"
-import { Button } from "./button"
 import { DitherBg } from "./dither-bg"
-import { MobilePairLogin } from "./mobile-pair-login"
+import { OnboardingActions } from "./onboarding-actions"
 
 // Onboarding — see design_handoff_macrograin/Macrograin.dc.html screen 01.
 // Dithered lime-tinted texture fading from the top, "macro engine · online"
@@ -41,22 +40,8 @@ export function Onboarding({
 
         <div className="flex-1" />
 
-        <div className="flex flex-col gap-3">
-          <form action={createAccount}>
-            <Button type="submit" className="w-full py-4.5 text-base">
-              Create account
-            </Button>
-          </form>
-          <form action={logIn}>
-            <button
-              type="submit"
-              className="w-full rounded-pill border-[1.5px] border-hairline py-4 text-base font-semibold text-text"
-            >
-              Log in
-            </button>
-          </form>
-          <MobilePairLogin />
-          <p className="mt-2 text-center font-mono text-[11px] text-text-faint">
+        <OnboardingActions createAccount={createAccount} logIn={logIn} />
+        <p className="mt-2 text-center font-mono text-[11px] text-text-faint">
             by continuing you accept the{" "}
             <Link href="/terms" className="text-text-muted underline">
               terms
@@ -66,7 +51,6 @@ export function Onboarding({
               privacy policy
             </Link>
           </p>
-        </div>
       </div>
     </div>
   )
