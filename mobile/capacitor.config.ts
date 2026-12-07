@@ -5,8 +5,6 @@ const config: CapacitorConfig = {
   appName: "MacroGrain",
   webDir: "www",
   server: {
-    url: "https://macro-grain.vercel.app",
-    cleartext: false,
     allowNavigation: ["macro-grain.vercel.app"],
   },
   overrideUserAgent:
