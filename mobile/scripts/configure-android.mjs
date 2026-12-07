@@ -145,4 +145,62 @@ for (const entry of fs.readdirSync(resDir)) {
 const drawableV24Fg = path.join(resDir, "drawable-v24/ic_launcher_foreground.xml");
 if (fs.existsSync(drawableV24Fg)) fs.unlinkSync(drawableV24Fg);
 
-console.log("Configured AndroidManifest.xml, strings.xml, and dark purple launcher icon.");
+// Write MainActivity with a diagnostic WebViewClient so any main-frame
+// load/HTTP error shows the exact error code & description instead of
+// Android's generic "This page couldn't load" screen.
+const mainActivityPath = path.join(root, "android/app/src/main/java/app/macrograin/mobile/MainActivity.java");
+const mainActivityJava = `package app.macrograin.mobile;
+
+import android.os.Bundle;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().setWebViewClient(new BridgeWebViewClient(this.bridge) {
+                @Override
+                public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                    if (request != null && request.isForMainFrame()) {
+                        String url = request.getUrl() != null ? request.getUrl().toString() : "";
+                        String msg = "WebView Error " + error.getErrorCode() + ": " + error.getDescription() + "\\nURL: " + url;
+                        String html = "<html><body style='background:#0a0a0a;color:#ededed;font-family:monospace;padding:32px;'>"
+                            + "<h3 style='color:#c6f24d;'>MacroGrain Load Error</h3>"
+                            + "<pre style='white-space:pre-wrap;font-size:13px;'>" + msg + "</pre>"
+                            + "<button onclick=\\"location.href='https://macro-grain.vercel.app'\\" style='margin-top:16px;padding:12px 20px;border-radius:999px;border:none;background:#c6f24d;color:#0a0a0a;font-weight:bold;'>Retry</button>"
+                            + "</body></html>";
+                        view.loadDataWithBaseURL("https://macro-grain.vercel.app", html, "text/html", "UTF-8", null);
+                        return;
+                    }
+                    super.onReceivedError(view, request, error);
+                }
+
+                @Override
+                public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                    if (request != null && request.isForMainFrame() && errorResponse.getStatusCode() >= 400) {
+                        String url = request.getUrl() != null ? request.getUrl().toString() : "";
+                        String msg = "HTTP " + errorResponse.getStatusCode() + " " + errorResponse.getReasonPhrase() + "\\nURL: " + url;
+                        String html = "<html><body style='background:#0a0a0a;color:#ededed;font-family:monospace;padding:32px;'>"
+                            + "<h3 style='color:#c6f24d;'>MacroGrain HTTP Error</h3>"
+                            + "<pre style='white-space:pre-wrap;font-size:13px;'>" + msg + "</pre>"
+                            + "<button onclick=\\"location.href='https://macro-grain.vercel.app'\\" style='margin-top:16px;padding:12px 20px;border-radius:999px;border:none;background:#c6f24d;color:#0a0a0a;font-weight:bold;'>Retry</button>"
+                            + "</body></html>";
+                        view.loadDataWithBaseURL("https://macro-grain.vercel.app", html, "text/html", "UTF-8", null);
+                        return;
+                    }
+                    super.onReceivedHttpError(view, request, errorResponse);
+                }
+            });
+        }
+    }
+}
+`;
+fs.writeFileSync(mainActivityPath, mainActivityJava, "utf8");
+
+console.log("Configured AndroidManifest.xml, strings.xml, dark purple launcher icon, and MainActivity.");
