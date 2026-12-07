@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Button } from "./button"
 import { DitherBg } from "./dither-bg"
+import { MobilePairLogin } from "./mobile-pair-login"
 
 // Onboarding — see design_handoff_macrograin/Macrograin.dc.html screen 01.
 // Dithered lime-tinted texture fading from the top, "macro engine · online"
@@ -54,6 +55,7 @@ export function Onboarding({
               Log in
             </button>
           </form>
+          <MobilePairLogin />
           <p className="mt-2 text-center font-mono text-[11px] text-text-faint">
             by continuing you accept the{" "}
             <Link href="/terms" className="text-text-muted underline">

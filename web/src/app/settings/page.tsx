@@ -10,6 +10,7 @@ import { RemindersToggle } from "@/components/reminders-toggle"
 import { UnitToggle } from "@/components/unit-toggle"
 import { DeleteAccountButton } from "@/components/delete-account-button"
 import { StepSyncCard } from "@/components/step-sync-card"
+import { MobilePairCard } from "@/components/mobile-pair-card"
 
 // Settings — see design_handoff_macrograin/weekly+goals+accountandsettings.png
 // screen 15 "Account & settings": profile row, DATA SOURCES section with
@@ -133,6 +134,7 @@ export default async function SettingsPage() {
 
           <RemindersToggle enabled={profile.remindersEnabled} />
           <StepSyncCard syncToken={profile.syncToken} />
+          <MobilePairCard />
         </div>
       </div>
 
