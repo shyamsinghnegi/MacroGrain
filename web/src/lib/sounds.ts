@@ -126,7 +126,7 @@ function getAudioBus(): { ctx: AudioContext; bus: AudioNode } | null {
       // Warm gain boost + brickwall limiter keeps tones audible at normal
       // phone volume without harshness or clipping.
       const boost = audioCtx.createGain()
-      boost.gain.setValueAtTime(1.8, audioCtx.currentTime)
+      boost.gain.setValueAtTime(3.2, audioCtx.currentTime)
 
       const limiter = audioCtx.createDynamicsCompressor()
       limiter.threshold.setValueAtTime(-1.5, audioCtx.currentTime)
@@ -192,7 +192,7 @@ export function playMascotBlip(step = 0): void {
     const jitter = (Math.random() - 0.5) * 35
     const start = base + jitter
     const end = start * (step % 2 === 0 ? 1.1 : 0.92)
-    tone(ctx, bus, start, end, 0.045, 0, 0.5, "sine")
+    tone(ctx, bus, start, end, 0.045, 0, 0.85, "sine")
   } catch {
     // ignore audio errors when autoplay is restricted
   }
@@ -208,22 +208,22 @@ export function playSound(effect: SoundEffect) {
 
   try {
     if (effect === "nav") {
-      tone(ctx, bus, 300, 210, 0.05, 0, 0.55, "sine")
+      tone(ctx, bus, 300, 210, 0.05, 0, 0.8, "sine")
     } else if (effect === "toggle") {
-      tone(ctx, bus, 280, 390, 0.07, 0, 0.6, "sine")
+      tone(ctx, bus, 280, 390, 0.07, 0, 0.9, "sine")
     } else if (effect === "water") {
-      tone(ctx, bus, 260, 480, 0.1, 0, 0.7, "sine")
-      tone(ctx, bus, 340, 580, 0.095, 0.055, 0.65, "sine")
+      tone(ctx, bus, 260, 480, 0.1, 0, 0.95, "sine")
+      tone(ctx, bus, 340, 580, 0.095, 0.055, 0.9, "sine")
     } else if (effect === "remove") {
-      tone(ctx, bus, 280, 140, 0.1, 0, 0.7, "sine")
-      tone(ctx, bus, 180, 110, 0.09, 0.045, 0.6, "sine")
+      tone(ctx, bus, 280, 140, 0.1, 0, 0.95, "sine")
+      tone(ctx, bus, 180, 110, 0.09, 0.045, 0.85, "sine")
     } else if (effect === "boot") {
-      tone(ctx, bus, 293.66, 293.66, 0.15, 0, 0.6, "sine")
-      tone(ctx, bus, 440, 440, 0.24, 0.1, 0.65, "sine")
+      tone(ctx, bus, 293.66, 293.66, 0.15, 0, 0.9, "sine")
+      tone(ctx, bus, 440, 440, 0.24, 0.1, 0.95, "sine")
     } else if (effect === "success") {
-      tone(ctx, bus, 329.63, 329.63, 0.095, 0, 0.6, "sine")
-      tone(ctx, bus, 415.3, 415.3, 0.095, 0.065, 0.6, "sine")
-      tone(ctx, bus, 493.88, 493.88, 0.17, 0.13, 0.7, "sine")
+      tone(ctx, bus, 329.63, 329.63, 0.095, 0, 0.9, "sine")
+      tone(ctx, bus, 415.3, 415.3, 0.095, 0.065, 0.9, "sine")
+      tone(ctx, bus, 493.88, 493.88, 0.17, 0.13, 1.0, "sine")
     } else if (effect === "mascot") {
       // Animal Crossing-style rapid pitched syllable chatter (warm register)
       const syllables = [260, 320, 290, 360, 310, 390, 340]
@@ -231,7 +231,7 @@ export function playSound(effect: SoundEffect) {
         const jitter = (Math.random() - 0.5) * 35
         const start = baseFreq + jitter
         const end = start * (idx % 2 === 0 ? 1.1 : 0.92)
-        tone(ctx, bus, start, end, 0.048, idx * 0.052, 0.55, "sine")
+        tone(ctx, bus, start, end, 0.048, idx * 0.052, 0.85, "sine")
       })
     }
   } catch {

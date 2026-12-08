@@ -326,6 +326,10 @@ body {
   font-family: var(--font-sans);
 }
 
+.font-mono {
+  font-weight: 500;
+}
+
 @layer utilities {
   /* Resting card elevation - dark uses the original neumorphic dual-shadow;
      light mode swaps to a single soft shadow, since the dark mode's

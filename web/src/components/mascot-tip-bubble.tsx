@@ -74,7 +74,7 @@ export function MascotTipBubble() {
       aria-label="Next health tip"
       className="relative max-w-[240px] rounded-hero border border-hairline bg-surface/95 px-3.5 py-2.5 text-left shadow-card transition-transform active:scale-95 sm:max-w-[280px]"
     >
-      <p className="font-mono text-xs leading-snug text-text">
+      <p className="font-mono text-xs leading-snug font-semibold text-text">
         {tip.slice(0, typedLen)}
         {typedLen < tip.length && (
           <span className="ml-0.5 inline-block h-3 w-1 animate-pulse bg-accent align-middle" />

@@ -15,6 +15,16 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 // there's no lag waiting for a client effect to run (unlike timezone
 // detection, which genuinely needs the browser to tell us something the
 // server can't know).
+export async function hasThemeCookies(): Promise<boolean> {
+  const cookieStore = await cookies()
+  return Boolean(
+    cookieStore.get(THEME_COOKIE)?.value &&
+      cookieStore.get(ACCENT_COOKIE)?.value &&
+      cookieStore.get(FONT_COOKIE)?.value &&
+      cookieStore.get(PALETTE_COOKIE)?.value
+  )
+}
+
 export async function getThemeSettings(fallback?: {
   theme?: (typeof themeMode)[number]
   accentColor?: (typeof accentColor)[number]

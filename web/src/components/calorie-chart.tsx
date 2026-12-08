@@ -144,7 +144,7 @@ export function CalorieChart({
         })}
       </svg>
 
-      <div className="flex font-mono text-[9px] text-text-muted">
+      <div className="flex font-mono text-[10px] font-semibold text-text-muted">
         {days.map((day, i) => (
           <span key={day.date} className="flex-1 text-center">
             {i % labelEvery === 0

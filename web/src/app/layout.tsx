@@ -11,7 +11,10 @@ import { BootSplash } from "@/components/boot-splash";
 import { NativeHealthSync } from "@/components/native-health-sync";
 import { NativeBackHandler } from "@/components/native-back-handler";
 import { auth } from "@/auth";
-import { getThemeSettings } from "@/lib/theme";
+import { db } from "@/db";
+import { profiles } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { getThemeSettings, hasThemeCookies } from "@/lib/theme";
 import { hasCompletedOnboarding } from "@/lib/onboarding";
 
 const doto = Doto({
@@ -115,7 +118,22 @@ export default async function RootLayout({
   // flash-of-wrong-theme even before TimezoneSync-style cookie sync (theme
   // has no client-detection step to wait for - it's saved directly by the
   // settings action, so the cookie exists from the moment it's first changed).
-  const { theme, accentColor, fontStyle, themePreset } = await getThemeSettings();
+  let themeFallback:
+    | {
+        theme: "dark" | "light"
+        accentColor: "lime" | "blue" | "pink" | "orange" | "purple" | "gold" | "crimson" | "teal"
+        fontStyle: "default" | "mono" | "classic" | "cyberpunk" | "majestic" | "elegant"
+        themePreset: "none" | "clean_light" | "monochrome" | "old_money" | "blue_fantastic" | "kombu"
+      }
+    | undefined;
+  if (session?.user?.id && !(await hasThemeCookies())) {
+    const profile = await db.query.profiles.findFirst({
+      where: eq(profiles.userId, session.user.id),
+      columns: { theme: true, accentColor: true, fontStyle: true, themePreset: true },
+    });
+    if (profile) themeFallback = profile;
+  }
+  const { theme, accentColor, fontStyle, themePreset } = await getThemeSettings(themeFallback);
   // Every named palette (see globals.css's [data-palette] blocks) is a dark
   // palette - forcing data-theme to "dark" whenever one is active prevents
   // the light-mode-specific shadow overrides (globals.css's

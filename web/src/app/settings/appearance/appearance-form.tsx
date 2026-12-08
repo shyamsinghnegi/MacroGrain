@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Check } from "lucide-react"
 import { saveAppearance } from "../appearance-actions"
 import { Button } from "@/components/button"
+import { playSound } from "@/lib/sounds"
 import type { themeMode, accentColor, fontStyle, themePreset } from "@/db/schema"
 
 type Theme = (typeof themeMode)[number]
@@ -92,14 +93,28 @@ export function AppearanceForm({
 
   return (
     <div className="mx-auto flex w-full flex-col px-4 sm:px-6 pt-16 pb-28 sm:max-w-xl">
-      <div className="mb-5 flex items-center gap-3.5">
-        <Link href="/settings" className="font-mono text-lg text-text-muted">
-          ←
-        </Link>
-        <p className="text-lg font-semibold text-text">Appearance</p>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5">
+          <Link href="/settings" className="font-mono text-lg text-text-muted">
+            ←
+          </Link>
+          <p className="text-lg font-semibold text-text">Appearance</p>
+        </div>
+        <button
+          type="submit"
+          form="appearance-form"
+          className="rounded-pill bg-accent px-4 py-1.5 font-mono text-xs font-bold text-bg shadow-accent-glow transition-transform active:scale-95"
+        >
+          Save
+        </button>
       </div>
 
-      <form action={saveAppearance} className="flex flex-col gap-10">
+      <form
+        id="appearance-form"
+        action={saveAppearance}
+        onSubmit={() => playSound("success")}
+        className="flex flex-col gap-10"
+      >
         <input type="hidden" name="theme" value={theme} />
         <input type="hidden" name="accentColor" value={accent} />
         <input type="hidden" name="fontStyle" value={font} />

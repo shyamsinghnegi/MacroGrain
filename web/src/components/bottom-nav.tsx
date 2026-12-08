@@ -52,7 +52,7 @@ export function BottomNav() {
           >
             <TabIcon label={tab.label} active={active} />
             <span
-              className={`font-mono text-[9px] transition-colors duration-150 ${active ? "text-accent" : "text-text-faint"}`}
+              className={`font-mono text-[9px] font-semibold transition-colors duration-150 ${active ? "text-accent" : "text-text-faint"}`}
             >
               {tab.label}
             </span>

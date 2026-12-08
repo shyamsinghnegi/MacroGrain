@@ -89,10 +89,9 @@ export function GrainBuddy({
           : undefined
       }
       role={triggerNextTip ? "button" : undefined}
-      tabIndex={triggerNextTip ? 0 : undefined}
       aria-label={triggerNextTip ? "Next health tip" : undefined}
       aria-hidden={triggerNextTip ? undefined : true}
-      className={`shrink-0 ${triggerNextTip ? "cursor-pointer transition-transform active:scale-90" : ""} ${className}`}
+      className={`shrink-0 outline-none focus:outline-none [-webkit-tap-highlight-color:transparent] select-none ${triggerNextTip ? "cursor-pointer transition-transform active:scale-90" : ""} ${className}`}
     >
       {/* Sprout / leaf stem */}
       <rect x="7" y="1" width="2" height="2" fill={bodyColor} />

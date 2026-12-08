@@ -5,6 +5,7 @@ import { db } from "@/db"
 import { profiles, themeMode, accentColor, fontStyle, themePreset } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
+import { revalidatePath } from "next/cache"
 import { setThemeCookies } from "@/lib/theme"
 import { z } from "zod"
 
@@ -42,6 +43,7 @@ export async function saveAppearance(formData: FormData) {
     .where(eq(profiles.userId, session.user.id))
 
   await setThemeCookies(validated.data)
+  revalidatePath("/", "layout")
 
   redirect("/settings?toast=Appearance+saved")
 }
