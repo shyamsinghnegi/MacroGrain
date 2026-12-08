@@ -57,8 +57,8 @@ export function MobilePairLogin() {
     if (!appPlugin) return
 
     let handle: { remove: () => void } | null = null
-    appPlugin
-      .addListener("appUrlOpen", async ({ url }) => {
+    Promise.resolve(
+      appPlugin.addListener("appUrlOpen", async ({ url }) => {
         try {
           const parsed = new URL(url)
           if (parsed.protocol === "app.macrograin.mobile:" && parsed.host === "auth") {
@@ -72,6 +72,7 @@ export function MobilePairLogin() {
           // ignore malformed deep link
         }
       })
+    )
       .then((h) => {
         handle = h
       })
