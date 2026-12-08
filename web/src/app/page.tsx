@@ -151,9 +151,8 @@ export default async function Home({
         {profile.showCompanion && <MascotTipBubble />}
       </div>
 
-      <Link
-        href="/macros"
-        className="relative z-10 mx-4 block rounded-hero bg-surface p-6 shadow-hero transition-opacity active:opacity-80 sm:mx-6"
+      <div
+        className="relative z-10 mx-4 rounded-hero bg-surface p-6 shadow-hero sm:mx-6"
       >
         <div className="flex items-start justify-between">
           <div>
@@ -184,10 +183,7 @@ export default async function Home({
             color="var(--color-accent)"
           />
         </div>
-        <p className="mt-3 font-mono text-[10px] text-text-faint">
-          Tap for full macro breakdown →
-        </p>
-      </Link>
+      </div>
 
       <div className="relative z-10 mx-4 sm:mx-6 rounded-hero bg-surface p-5 shadow-hero">
         <div className="flex items-center justify-between">

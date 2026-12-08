@@ -30,7 +30,7 @@ export function MascotTipBubble() {
     const rotateId = setInterval(() => {
       setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
       setTypedLen(0)
-    }, 30_000)
+    }, 15_000)
     return () => clearInterval(rotateId)
   }, [])
 

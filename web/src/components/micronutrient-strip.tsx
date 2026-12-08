@@ -1,7 +1,6 @@
 "use client"
 
 import { useOptimistic, useTransition } from "react"
-import Link from "next/link"
 import { Sun } from "lucide-react"
 import { toggleMiddaySun } from "@/app/sun/actions"
 import { MICRONUTRIENT_TARGETS } from "@/lib/targets"
@@ -67,12 +66,9 @@ export function MicronutrientStrip({
   return (
     <div className="flex h-full min-w-0 flex-col justify-between rounded-card bg-card p-3.5 shadow-card">
       <div className="flex items-center justify-between gap-1">
-        <Link
-          href="/macros"
-          className="label-mono font-doto text-[10px] tracking-[0.14em] text-text-muted uppercase hover:text-text"
-        >
-          Micros →
-        </Link>
+        <p className="label-mono font-doto text-[10px] tracking-[0.14em] text-text-muted uppercase">
+          Micros
+        </p>
         <button
           type="button"
           disabled={pending}
