@@ -153,17 +153,50 @@ for (const entry of fs.readdirSync(resDir)) {
 const drawableV24Fg = path.join(resDir, "drawable-v24/ic_launcher_foreground.xml");
 if (fs.existsSync(drawableV24Fg)) fs.unlinkSync(drawableV24Fg);
 
-// Write MainActivity with a diagnostic WebViewClient so any main-frame
+const stylesPath = path.join(resDir, "values/styles.xml");
+let styles = fs.readFileSync(stylesPath, "utf8");
+if (!styles.includes("windowLayoutInDisplayCutoutMode")) {
+  styles = styles.replace(
+    "</style>\n\n\n    <style name=\"AppTheme.NoActionBarLaunch\"",
+    `        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#09080c</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+
+
+    <style name="AppTheme.NoActionBarLaunch"`
+  );
+  // Fallback if line endings differ
+  if (!styles.includes("windowLayoutInDisplayCutoutMode")) {
+    styles = styles.replace(
+      "<item name=\"android:background\">@null</item>",
+      `<item name="android:background">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#09080c</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>`
+    );
+  }
+  fs.writeFileSync(stylesPath, styles, "utf8");
+}
+
+// Write MainActivity with edge-to-edge display + diagnostic WebViewClient so any main-frame
 // load/HTTP error shows the exact error code & description instead of
 // Android's generic "This page couldn't load" screen.
 const mainActivityPath = path.join(root, "android/app/src/main/java/app/macrograin/mobile/MainActivity.java");
 const mainActivityJava = `package app.macrograin.mobile;
 
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.WindowManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 
@@ -171,6 +204,19 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            getWindow().getAttributes().layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        WindowInsetsControllerCompat insetsController =
+            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (insetsController != null) {
+            insetsController.setAppearanceLightStatusBars(false);
+            insetsController.setAppearanceLightNavigationBars(false);
+        }
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().setWebViewClient(new BridgeWebViewClient(this.bridge) {
                 @Override

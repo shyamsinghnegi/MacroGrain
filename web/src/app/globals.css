@@ -541,4 +541,24 @@ body {
   }
 }
 
+/* Mobile horizontal (landscape) layout: expand narrow portrait column,
+   trim excessive top/bottom padding, and keep BottomNav compact. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .sm\:max-w-xl {
+    max-width: min(100%, 56rem);
+  }
+  main > div.pt-16,
+  main > div.pt-14 {
+    padding-top: max(1rem, env(safe-area-inset-top));
+  }
+  main > div.pb-28,
+  main > div.pb-36 {
+    padding-bottom: 5rem;
+  }
+  .bottom-nav-bar {
+    height: 60px !important;
+    padding-bottom: 0.25rem;
+  }
+}
+
 /* Force HMR */

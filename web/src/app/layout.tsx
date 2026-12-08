@@ -98,7 +98,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0a0a0a",
+  viewportFit: "cover",
+  themeColor: "#09080c",
 };
 
 export default async function RootLayout({
@@ -132,7 +133,7 @@ export default async function RootLayout({
       data-palette={themePreset}
       className={`${doto.variable} ${ibmPlexMono.variable} ${ibmPlexSans.variable} ${orbitron.variable} ${rajdhani.variable} ${playfairDisplay.variable} ${lora.variable} ${cormorantGaramond.variable} h-full antialiased`}
     >
-      <body data-font={fontStyle} className="min-h-full flex flex-col">
+      <body data-font={fontStyle} className="min-h-full flex flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <BootSplash />
         <PageTransition>
           <main className="flex flex-1 flex-col">{children}</main>
