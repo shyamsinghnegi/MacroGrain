@@ -41,6 +41,7 @@ if (!manifest.includes("android.permission.health.READ_STEPS")) {
   manifest = manifest.replace(
     "</manifest>",
     `    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
@@ -50,6 +51,11 @@ if (!manifest.includes("android.permission.health.READ_STEPS")) {
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
 </manifest>`
+  );
+} else if (!manifest.includes("android.permission.VIBRATE")) {
+  manifest = manifest.replace(
+    "</manifest>",
+    `    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>`
   );
 }
 
