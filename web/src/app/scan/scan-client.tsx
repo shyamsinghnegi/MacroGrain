@@ -402,124 +402,128 @@ export function ScanClient() {
         />
       )}
 
-      <div className="absolute top-0 right-0 left-0 z-20 flex items-center justify-between px-6 pt-16">
-        <Link
-          href="/"
-          className="flex size-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md"
-          aria-label="Close"
-        >
-          <X size={18} />
-        </Link>
-        <div className="flex items-center gap-1 rounded-full bg-black/50 p-1 backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => setMode("barcode")}
-            className={`rounded-full px-3 py-1.5 font-mono text-[10px] tracking-wide uppercase transition-colors ${
-              mode === "barcode" ? "bg-accent text-bg" : "text-white/60"
-            }`}
+      <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between px-6 pt-14 pb-10 landscape:px-8 landscape:pt-3 landscape:pb-3">
+        <div className="pointer-events-auto flex items-center justify-between">
+          <Link
+            href="/"
+            className="flex size-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md"
+            aria-label="Close"
           >
-            Barcode
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("ai_photo")}
-            className={`rounded-full px-3 py-1.5 font-mono text-[10px] tracking-wide uppercase transition-colors ${
-              mode === "ai_photo" ? "bg-accent text-bg" : "text-white/60"
-            }`}
-          >
-            AI Photo
-          </button>
-        </div>
-        {torchSupported ? (
-          <button
-            type="button"
-            onClick={toggleTorch}
-            aria-label={torchOn ? "Turn off flash" : "Turn on flash"}
-            aria-pressed={torchOn}
-            className={`flex size-11 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
-              torchOn ? "bg-accent text-bg" : "bg-black/50 text-white"
-            }`}
-          >
-            <Zap size={15} />
-          </button>
-        ) : (
-          <span className="size-11" />
-        )}
-      </div>
-
-      {mode === "barcode" && (
-        <div className="pointer-events-none absolute top-1/2 left-1/2 z-10 h-[180px] w-[260px] -translate-x-1/2 -translate-y-1/2">
-          <span className="absolute top-0 left-0 h-8 w-8 rounded-tl-md border-t-[3px] border-l-[3px] border-accent" />
-          <span className="absolute top-0 right-0 h-8 w-8 rounded-tr-md border-t-[3px] border-r-[3px] border-accent" />
-          <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-md border-b-[3px] border-l-[3px] border-accent" />
-          <span className="absolute right-0 bottom-0 h-8 w-8 rounded-br-md border-r-[3px] border-b-[3px] border-accent" />
-          {state === "searching" && (
-            <span className="absolute top-1/2 right-3.5 left-3.5 h-0.5 animate-pulse bg-accent shadow-[0_0_12px_color-mix(in_srgb,var(--color-accent)_80%,transparent)]" />
+            <X size={18} />
+          </Link>
+          <div className="flex items-center gap-1 rounded-full bg-black/50 p-1 backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => setMode("barcode")}
+              className={`rounded-full px-3 py-1.5 font-mono text-[10px] tracking-wide uppercase transition-colors ${
+                mode === "barcode" ? "bg-accent text-bg" : "text-white/60"
+              }`}
+            >
+              Barcode
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("ai_photo")}
+              className={`rounded-full px-3 py-1.5 font-mono text-[10px] tracking-wide uppercase transition-colors ${
+                mode === "ai_photo" ? "bg-accent text-bg" : "text-white/60"
+              }`}
+            >
+              AI Photo
+            </button>
+          </div>
+          {torchSupported ? (
+            <button
+              type="button"
+              onClick={toggleTorch}
+              aria-label={torchOn ? "Turn off flash" : "Turn on flash"}
+              aria-pressed={torchOn}
+              className={`flex size-11 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
+                torchOn ? "bg-accent text-bg" : "bg-black/50 text-white"
+              }`}
+            >
+              <Zap size={15} />
+            </button>
+          ) : (
+            <span className="size-11" />
           )}
         </div>
-      )}
 
-      <div className="absolute right-0 bottom-14 left-0 z-20 flex flex-col items-center gap-4 px-8">
-        {state === "camera_error" ? (
-          <div className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-center">
-            <p className="text-sm text-warning">{errorMessage}</p>
-          </div>
-        ) : mode === "barcode" ? (
-          <>
-            <div className="flex items-center gap-1.5 font-mono text-xs text-accent">
-              <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-              SEARCHING · align barcode in frame
+        <div className="flex min-h-0 flex-1 items-center justify-center py-2">
+          {mode === "barcode" && (
+            <div className="relative h-[180px] w-[260px] max-h-full landscape:h-[120px] landscape:w-[260px]">
+              <span className="absolute top-0 left-0 h-8 w-8 rounded-tl-md border-t-[3px] border-l-[3px] border-accent" />
+              <span className="absolute top-0 right-0 h-8 w-8 rounded-tr-md border-t-[3px] border-r-[3px] border-accent" />
+              <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-md border-b-[3px] border-l-[3px] border-accent" />
+              <span className="absolute right-0 bottom-0 h-8 w-8 rounded-br-md border-r-[3px] border-b-[3px] border-accent" />
+              {state === "searching" && (
+                <span className="absolute top-1/2 right-3.5 left-3.5 h-0.5 animate-pulse bg-accent shadow-[0_0_12px_color-mix(in_srgb,var(--color-accent)_80%,transparent)]" />
+              )}
             </div>
-            <span className="font-mono text-[11px] text-white/60">
-              detect → read → confirm
-            </span>
-          </>
-        ) : (
-          <>
-            <div className="flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                disabled={capturing}
-                onClick={() => capturePhoto("photo")}
-                className="flex items-center gap-2 rounded-pill bg-accent px-5 py-3 text-sm font-bold text-bg shadow-accent-glow disabled:opacity-60"
-              >
-                <Camera size={16} />
-                {capturing ? "Analyzing…" : "Snap meal"}
-              </button>
-              <button
-                type="button"
-                disabled={capturing}
-                onClick={() => capturePhoto("label")}
-                className="flex items-center gap-2 rounded-pill border-[1.5px] border-white/25 px-5 py-3 text-sm font-medium text-white disabled:opacity-60"
-              >
-                Read label
-              </button>
+          )}
+        </div>
+
+        <div className="pointer-events-auto flex flex-col items-center gap-3.5 px-2 landscape:gap-2">
+          {state === "camera_error" ? (
+            <div className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-center">
+              <p className="text-sm text-warning">{errorMessage}</p>
             </div>
-            <div className="flex flex-wrap justify-center gap-2.5">
-              <button
-                type="button"
-                disabled={capturing}
-                onClick={() => pickFromGallery("photo")}
-                className="flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 font-mono text-[11px] text-white backdrop-blur-md disabled:opacity-60"
-              >
-                <ImageIcon size={13} />
-                Meal from gallery
-              </button>
-              <button
-                type="button"
-                disabled={capturing}
-                onClick={() => pickFromGallery("label")}
-                className="flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 font-mono text-[11px] text-white backdrop-blur-md disabled:opacity-60"
-              >
-                <ImageIcon size={13} />
-                Label from gallery
-              </button>
-            </div>
-            <span className="font-mono text-[11px] text-white/60">
-              AI estimates nutrition · always double-check before saving
-            </span>
-          </>
-        )}
+          ) : mode === "barcode" ? (
+            <>
+              <div className="flex items-center gap-1.5 font-mono text-xs text-accent">
+                <span className="size-1.5 animate-pulse rounded-full bg-accent" />
+                SEARCHING · align barcode in frame
+              </div>
+              <span className="font-mono text-[11px] text-white/60">
+                detect → read → confirm
+              </span>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap justify-center gap-3 landscape:gap-2">
+                <button
+                  type="button"
+                  disabled={capturing}
+                  onClick={() => capturePhoto("photo")}
+                  className="flex items-center gap-2 rounded-pill bg-accent px-5 py-3 text-sm font-bold text-bg shadow-accent-glow disabled:opacity-60 landscape:px-4 landscape:py-2"
+                >
+                  <Camera size={16} />
+                  {capturing ? "Analyzing…" : "Snap meal"}
+                </button>
+                <button
+                  type="button"
+                  disabled={capturing}
+                  onClick={() => capturePhoto("label")}
+                  className="flex items-center gap-2 rounded-pill border-[1.5px] border-white/25 px-5 py-3 text-sm font-medium text-white disabled:opacity-60 landscape:px-4 landscape:py-2"
+                >
+                  Read label
+                </button>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2.5 landscape:gap-2">
+                <button
+                  type="button"
+                  disabled={capturing}
+                  onClick={() => pickFromGallery("photo")}
+                  className="flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 font-mono text-[11px] text-white backdrop-blur-md disabled:opacity-60 landscape:py-1.5"
+                >
+                  <ImageIcon size={13} />
+                  Meal from gallery
+                </button>
+                <button
+                  type="button"
+                  disabled={capturing}
+                  onClick={() => pickFromGallery("label")}
+                  className="flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 font-mono text-[11px] text-white backdrop-blur-md disabled:opacity-60 landscape:py-1.5"
+                >
+                  <ImageIcon size={13} />
+                  Label from gallery
+                </button>
+              </div>
+              <span className="text-center font-mono text-[11px] text-white/60">
+                AI estimates nutrition · always double-check before saving
+              </span>
+            </>
+          )}
+        </div>
       </div>
 
       {capturing && (
