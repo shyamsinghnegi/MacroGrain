@@ -29,7 +29,7 @@ export function MobilePairLogin() {
 
   async function exchangeCode(rawCode: string) {
     const clean = rawCode.trim().toUpperCase()
-    if (clean.length !== 6) return
+    if (clean.length !== 6 && clean.length !== 32) return
     setPending(true)
     setError(null)
     try {

@@ -11,9 +11,9 @@ export function hashPairingCode(code: string) {
   return createHash("sha256").update(`mobile-pair:${code}`).digest("hex")
 }
 
-export async function createPairingCode(userId: string) {
+export async function createPairingCode(userId: string, length: 6 | 32 = 6) {
   let code = ""
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < length; i++) {
     code += ALPHABET[randomInt(ALPHABET.length)]
   }
 

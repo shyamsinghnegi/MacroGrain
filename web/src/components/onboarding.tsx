@@ -8,17 +8,17 @@ const HIGHLIGHTS = [
   {
     icon: Camera,
     title: "Scan & snap",
-    desc: "Barcode & AI meal photos",
+    desc: "Barcode scanner + AI meal photos",
   },
   {
     icon: Sparkles,
     title: "Indian macros",
-    desc: "IFCT + custom tare weights",
+    desc: "IFCT database + container tare weights",
   },
   {
     icon: Flame,
     title: "Adaptive TDEE",
-    desc: "Weekly calorie check-ins",
+    desc: "Smart weekly calorie check-ins",
   },
 ] as const
 
@@ -55,19 +55,20 @@ export function Onboarding({
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-2.5">
+        <div className="mt-4 flex flex-col divide-y divide-hairline rounded-hero border border-hairline bg-card/80 shadow-card">
           {HIGHLIGHTS.map((item) => {
             const Icon = item.icon
             return (
-              <div
-                key={item.title}
-                className="flex flex-col gap-1.5 rounded-card border border-hairline bg-card/90 p-3 shadow-card"
-              >
-                <Icon size={15} className="text-accent" />
-                <p className="text-xs font-semibold text-text">{item.title}</p>
-                <p className="font-mono text-[10px] leading-snug text-text-muted">
-                  {item.desc}
-                </p>
+              <div key={item.title} className="flex items-center gap-3.5 px-4 py-3">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-input bg-accent/12 text-accent">
+                  <Icon size={15} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-text">{item.title}</p>
+                  <p className="truncate font-mono text-[11px] text-text-muted">
+                    {item.desc}
+                  </p>
+                </div>
               </div>
             )
           })}

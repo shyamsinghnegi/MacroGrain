@@ -7,6 +7,20 @@ import { NextRequest, NextResponse } from "next/server"
 import { createPairingCode, hashPairingCode } from "@/lib/mobile-pair"
 
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60
+const RATE_WINDOW_MS = 5 * 60 * 1000
+const RATE_MAX_ATTEMPTS = 10
+const attemptsByIp = new Map<string, { count: number; resetAt: number }>()
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now()
+  const entry = attemptsByIp.get(ip)
+  if (!entry || entry.resetAt <= now) {
+    attemptsByIp.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS })
+    return false
+  }
+  entry.count += 1
+  return entry.count > RATE_MAX_ATTEMPTS
+}
 
 export async function GET() {
   const session = await auth()
@@ -19,9 +33,20 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown"
+  if (isRateLimited(ip)) {
+    return Response.json(
+      { error: "Too many pairing attempts. Please wait a few minutes." },
+      { status: 429 }
+    )
+  }
+
   const body = await request.json().catch(() => null)
   const rawCode = typeof body?.code === "string" ? body.code.trim().toUpperCase() : ""
-  if (rawCode.length !== 6) {
+  if (!/^[A-Z0-9]{6}$|^[A-Z0-9]{32}$/.test(rawCode)) {
     return Response.json({ error: "Enter the 6-character pairing code." }, { status: 400 })
   }
 
