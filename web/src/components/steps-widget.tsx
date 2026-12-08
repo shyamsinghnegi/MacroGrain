@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { Footprints } from "lucide-react"
 import { activityLevelFromSteps, estimateStepCalories } from "@/lib/targets"
 
@@ -27,11 +28,14 @@ export function StepsWidget({
   const dashOffset = circumference * (1 - pct)
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card">
+    <Link
+      href="/steps"
+      className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card transition-opacity active:opacity-80"
+    >
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-1 label-mono font-doto text-[10px] tracking-[0.16em] text-text-muted uppercase">
           <Footprints size={11} className="text-accent" />
-          Steps
+          Steps →
         </p>
         <span className="font-mono text-[9px] text-text-faint uppercase">{tier}</span>
       </div>
@@ -71,6 +75,6 @@ export function StepsWidget({
         <span className="text-text-faint">/ 8,000</span>
         <span className="text-accent">~{burnedKcal} kcal</span>
       </div>
-    </div>
+    </Link>
   )
 }
