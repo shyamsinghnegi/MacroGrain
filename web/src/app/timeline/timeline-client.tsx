@@ -2,8 +2,8 @@
 
 import { useRef, useState, useTransition } from "react"
 import Link from "next/link"
-import { X, GripVertical, Droplet, Copy } from "lucide-react"
-import { moveEntry, copyEntry, deleteEntry, deleteWaterEntry } from "./actions"
+import { X, GripVertical, Droplet, Copy, Pencil } from "lucide-react"
+import { moveEntry, copyEntry, deleteEntry, deleteWaterEntry, updateEntry } from "./actions"
 import { SourceBadge } from "@/components/source-badge"
 import { hourInTimezone } from "@/lib/dates"
 import { playSound } from "@/lib/sounds"
@@ -51,8 +51,53 @@ export function TimelineClient({
     label: string
     detail: string
   } | null>(null)
+  const [editingEntry, setEditingEntry] = useState<Entry | null>(null)
+  const [editGrams, setEditGrams] = useState("")
+  const [editCalories, setEditCalories] = useState("")
+  const [editProtein, setEditProtein] = useState("")
+  const [editCarbs, setEditCarbs] = useState("")
+  const [editFat, setEditFat] = useState("")
   const [dragEntryId, setDragEntryId] = useState<string | null>(null)
   const [dragMode, setDragMode] = useState<"move" | "copy" | null>(null)
+
+  function openEditModal(entry: Entry) {
+    playSound("toggle")
+    setEditingEntry(entry)
+    setEditGrams(String(Math.round(entry.quantityG)))
+    setEditCalories(String(Math.round(entry.calories)))
+    setEditProtein(String(Math.round(entry.protein * 10) / 10))
+    setEditCarbs(String(Math.round(entry.carbs * 10) / 10))
+    setEditFat(String(Math.round(entry.fat * 10) / 10))
+  }
+
+  function handleEditGramsChange(nextVal: string) {
+    setEditGrams(nextVal)
+    const nextG = Number(nextVal)
+    if (editingEntry && editingEntry.quantityG > 0 && Number.isFinite(nextG) && nextG > 0) {
+      const ratio = nextG / editingEntry.quantityG
+      setEditCalories(String(Math.round(editingEntry.calories * ratio)))
+      setEditProtein(String(Math.round(editingEntry.protein * ratio * 10) / 10))
+      setEditCarbs(String(Math.round(editingEntry.carbs * ratio * 10) / 10))
+      setEditFat(String(Math.round(editingEntry.fat * ratio * 10) / 10))
+    }
+  }
+
+  function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!editingEntry) return
+    const fd = new FormData()
+    fd.set("entryId", editingEntry.id)
+    fd.set("quantityG", editGrams)
+    fd.set("calories", editCalories)
+    fd.set("protein", editProtein)
+    fd.set("carbs", editCarbs)
+    fd.set("fat", editFat)
+    setEditingEntry(null)
+    startTransition(async () => {
+      await updateEntry(fd)
+      playSound("success")
+    })
+  }
 
   function handleCopyToHour(entryId: string, targetHour: number) {
     const fd = new FormData()
@@ -234,7 +279,11 @@ export function TimelineClient({
                         size={14}
                         className="shrink-0 cursor-grab text-text-faint"
                       />
-                      <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(entry)}
+                        className="min-w-0 flex-1 text-left"
+                      >
                         <div className="flex items-center gap-1.5">
                           <p className="truncate text-sm text-text">{entry.name}</p>
                           <SourceBadge source={entry.source} />
@@ -243,7 +292,16 @@ export function TimelineClient({
                           {Math.round(entry.quantityG)}g ·{" "}
                           {Math.round(entry.calories)} kcal
                         </p>
-                      </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(entry)}
+                        disabled={isPending}
+                        aria-label="Edit entry"
+                        className="flex size-6 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:text-accent"
+                      >
+                        <Pencil size={13} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -353,6 +411,123 @@ export function TimelineClient({
           )
         })}
       </div>
+
+      {editingEntry && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6 backdrop-blur-sm"
+          onClick={() => {
+            playSound("toggle")
+            setEditingEntry(null)
+          }}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-entry-title"
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="animate-scale-in w-full max-w-xs rounded-hero border border-hairline bg-surface p-5 shadow-hero"
+          >
+            <p className="font-doto text-[10px] tracking-[0.18em] text-accent uppercase">
+              Edit entry
+            </p>
+            <h2 id="edit-entry-title" className="mt-1 truncate text-base font-semibold text-text">
+              {editingEntry.name}
+            </h2>
+            <p className="mt-0.5 font-mono text-[10px] text-text-faint">
+              Changing weight auto-scales macros; or edit any field directly.
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-[10px] text-text-muted">Weight (g)</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="1"
+                  required
+                  value={editGrams}
+                  onChange={(e) => handleEditGramsChange(e.target.value)}
+                  className="rounded-input border border-hairline bg-card px-2.5 py-2 font-mono text-xs text-text outline-none focus:border-accent"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-[10px] text-text-muted">Calories (kcal)</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  required
+                  value={editCalories}
+                  onChange={(e) => setEditCalories(e.target.value)}
+                  className="rounded-input border border-hairline bg-card px-2.5 py-2 font-mono text-xs text-text outline-none focus:border-accent"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-[10px] text-text-muted">Protein (g)</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  required
+                  value={editProtein}
+                  onChange={(e) => setEditProtein(e.target.value)}
+                  className="rounded-input border border-hairline bg-card px-2.5 py-2 font-mono text-xs text-text outline-none focus:border-accent"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-[10px] text-text-muted">Carbs (g)</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  required
+                  value={editCarbs}
+                  onChange={(e) => setEditCarbs(e.target.value)}
+                  className="rounded-input border border-hairline bg-card px-2.5 py-2 font-mono text-xs text-text outline-none focus:border-accent"
+                />
+              </label>
+              <label className="col-span-2 flex flex-col gap-1">
+                <span className="font-mono text-[10px] text-text-muted">Fat (g)</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  required
+                  value={editFat}
+                  onChange={(e) => setEditFat(e.target.value)}
+                  className="rounded-input border border-hairline bg-card px-2.5 py-2 font-mono text-xs text-text outline-none focus:border-accent"
+                />
+              </label>
+            </div>
+
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  playSound("toggle")
+                  setEditingEntry(null)
+                }}
+                className="flex-1 rounded-pill border border-hairline bg-card px-4 py-2.5 font-mono text-xs font-medium text-text"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="flex-1 rounded-pill bg-accent px-4 py-2.5 font-mono text-xs font-bold text-bg shadow-accent-glow"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {confirmDelete && (
         <div

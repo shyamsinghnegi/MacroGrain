@@ -101,6 +101,56 @@ export async function deleteEntry(formData: FormData) {
   revalidatePath("/timeline")
 }
 
+const UpdateEntrySchema = z.object({
+  entryId: z.string().min(1),
+  quantityG: z.coerce.number().positive().max(10_000),
+  calories: z.coerce.number().min(0).max(20_000),
+  protein: z.coerce.number().min(0).max(2_000),
+  carbs: z.coerce.number().min(0).max(2_000),
+  fat: z.coerce.number().min(0).max(2_000),
+})
+
+export async function updateEntry(formData: FormData) {
+  const userId = await requireUserId()
+  const validated = UpdateEntrySchema.safeParse({
+    entryId: formData.get("entryId"),
+    quantityG: formData.get("quantityG"),
+    calories: formData.get("calories"),
+    protein: formData.get("protein"),
+    carbs: formData.get("carbs"),
+    fat: formData.get("fat"),
+  })
+  if (!validated.success) return
+
+  const entry = await loadOwnedEntry(userId, validated.data.entryId)
+  if (!entry) return
+
+  const ratio = entry.quantityG > 0 ? validated.data.quantityG / entry.quantityG : 1
+  const scaleOpt = (val: number | null) =>
+    val == null ? null : Math.round(val * ratio * 100) / 100
+
+  await db
+    .update(foodLogs)
+    .set({
+      quantityG: validated.data.quantityG,
+      calories: validated.data.calories,
+      protein: validated.data.protein,
+      carbs: validated.data.carbs,
+      fat: validated.data.fat,
+      saturatedFat: scaleOpt(entry.saturatedFat),
+      fiber: scaleOpt(entry.fiber),
+      sugars: scaleOpt(entry.sugars),
+      sodium: scaleOpt(entry.sodium),
+      vitaminB12Mcg: scaleOpt(entry.vitaminB12Mcg),
+      vitaminDIu: scaleOpt(entry.vitaminDIu),
+      omega3AlaG: scaleOpt(entry.omega3AlaG),
+    })
+    .where(eq(foodLogs.id, entry.id))
+
+  revalidatePath("/timeline")
+  revalidatePath("/")
+}
+
 // Deletes a single water log entry from the timeline view - the timeline is
 // now the one place individual water entries are visible (the dashboard
 // widget only ever showed a same-day total), so this is also the natural

@@ -44,9 +44,15 @@ export async function POST(request: NextRequest) {
   const buffer = await file.arrayBuffer()
   const base64 = Buffer.from(buffer).toString("base64")
   const hint = formData.get("hint")?.toString() || undefined
+  const rawGrams = Number(formData.get("measuredGrams"))
+  const measuredGrams = Number.isFinite(rawGrams) && rawGrams > 0 ? rawGrams : undefined
+  const includesContainer = formData.get("includesContainer") === "true"
 
   try {
-    const parsed = await parseMealIngredientsFromPhoto(base64, file.type || "image/jpeg", hint)
+    const parsed = await parseMealIngredientsFromPhoto(base64, file.type || "image/jpeg", hint, {
+      measuredGrams,
+      includesContainer,
+    })
     const result = await resolveMealIngredients(parsed)
     return Response.json(result)
   } catch (e) {

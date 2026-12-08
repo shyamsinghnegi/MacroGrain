@@ -235,7 +235,12 @@ const PARSED_MEAL_SCHEMA = {
   required: ["dishName", "confidence", "ingredients"],
 }
 
-const PARSED_PHOTO_PROMPT = `You are a nutrition assistant. Decompose this meal into exact individual raw/cooked ingredients with gram weights so they can be looked up in IFCT 2017 (Indian whole foods), Open Food Facts (packaged Indian brands), or USDA.
+const PARSED_PHOTO_PROMPT = `You are a nutrition assistant. Decompose this meal into exact ingredients with gram weights so they can be looked up in IFCT 2017 (Indian RAW whole foods), Open Food Facts (packaged Indian brands), or USDA.
+
+IMPORTANT — IFCT 2017 ONLY CONTAINS RAW / DRY SINGLE INGREDIENTS (e.g. dry raw dal, dry atta/wheat, raw vegetables, dry spice seeds):
+- NEVER pair a COOKED/PREPARED weight (e.g. 40g cooked moong dal, 40g aloo methi sabji, 37g cooked roti) with preferredDb: "ifct", because IFCT will multiply cooked grams by dry raw macros (3x-4x too high!).
+- For cooked Indian dishes (cooked dal, cooked rice, roti/chapati, sabji/curry): either break down into the actual RAW/DRY ingredient weights (e.g. "Moong dal (raw dry)" 12g, "Whole wheat flour" 25g, "Potato (raw)" 25g, "Fenugreek leaves" 15g, "Cooking oil" 3g) when using preferredDb: "ifct", OR keep the cooked dish weight with preferredDb: "usda" and accurate cooked per-100g values in fallbackPer100g.
+- NEVER use searchQuery like "fenugreek" for methi leaves/sabji (IFCT matches "Fenugreek seeds", which are 25g protein & 48g fiber per 100g!). Use "fenugreek leaves" or cooked fallbackPer100g.
 
 If the user provided a context paragraph with measurements or ingredients (e.g. "100g raw arhar dal, 1 tsp mustard oil, 2 rotis"), treat those exact quantities as ground truth and honor them strictly instead of guessing.
 
@@ -244,14 +249,15 @@ Respond with:
 - confidence: "high" if user gave exact measurements or item is clearly measurable/packaged; "low" for home-cooked mixed dishes without measurements or hidden oil/ghee
 - notes: brief note on assumptions/uncertainties, or null if confidence is high
 - ingredients: 1 to 10 discrete items with:
-  - displayName: human-readable ingredient (e.g. "Arhar dal (raw)", "Mustard oil", "Whole wheat roti")
-  - searchQuery: clean 1-3 word database lookup query (e.g. "red gram dal", "mustard oil", "whole wheat flour")
+  - displayName: human-readable ingredient (e.g. "Moong dal (cooked)" or "Moong dal (raw dry)", "Whole wheat roti")
+  - searchQuery: clean 1-3 word database lookup query
   - grams: estimated or user-specified weight in grams (> 0)
-  - preferredDb: "ifct" for Indian dals/atta/spices/veggies/paneer/ghee, "off" for packaged branded products, "usda" for global/fortified items (e.g. nutritional yeast, whey)
-  - fallbackPer100g: accurate per-100g nutrition (calories, protein, carbs, fat, fiber, vitaminB12Mcg, vitaminDIu, omega3AlaG) in case the database lookup misses.`
+  - preferredDb: "ifct" ONLY for raw/unprocessed Indian whole ingredients at raw weight, "off" for packaged branded products, "usda" for cooked dishes or global/fortified items
+  - fallbackPer100g: accurate per-100g nutrition matching the exact cooked/raw state of displayName & grams (calories, protein, carbs, fat, fiber, vitaminB12Mcg, vitaminDIu, omega3AlaG).`
 
 const PARSED_TEXT_PROMPT = `You are a nutrition assistant. Parse the user's meal description into exact individual ingredients with gram weights for database lookup (IFCT 2017, Open Food Facts, USDA).
 
+IMPORTANT: IFCT 2017 only contains RAW/DRY single ingredients. For cooked dishes (cooked dal, cooked rice, roti, sabji/curry), either convert to raw dry ingredient weights for "ifct" OR keep cooked weight with preferredDb: "usda" and accurate cooked fallbackPer100g so cooked weights are never multiplied by dry/raw macros.
 If no quantity is specified for an item, assume 1 standard Indian/global serving in grams.
 
 Respond with:
@@ -263,11 +269,29 @@ Respond with:
 export async function parseMealIngredientsFromPhoto(
   imageBase64: string,
   mimeType: string,
-  hint?: string
+  hint?: string,
+  scaleOptions?: { measuredGrams?: number; includesContainer?: boolean }
 ): Promise<ParsedMealResult> {
-  const prompt = hint
-    ? `${PARSED_PHOTO_PROMPT}\n\nUser provided context: "${hint}"`
-    : PARSED_PHOTO_PROMPT
+  const parts = [PARSED_PHOTO_PROMPT]
+  if (hint) {
+    parts.push(`User provided context: "${hint}"`)
+  }
+  if (scaleOptions?.measuredGrams) {
+    if (scaleOptions.includesContainer) {
+      parts.push(
+        `Scale weight provided: ${scaleOptions.measuredGrams}g INCLUDING the container/plate/bowl/utensils visible in the photo. First estimate the tare weight of the visible container from its material and size (e.g. small steel katori ~50-80g, steel plate/thali ~250-380g, ceramic bowl ~220-350g, ceramic plate ~400-600g, plastic box ~40-90g, glass bowl ~300-450g), subtract that tare weight from ${scaleOptions.measuredGrams}g, and ensure the food ingredient weights sum to that net food weight. Mention the estimated container weight subtracted in "notes".`
+      )
+    } else {
+      parts.push(
+        `Scale weight provided: ${scaleOptions.measuredGrams}g net food weight (container already tared). Ensure the food ingredient weights sum to approximately ${scaleOptions.measuredGrams}g.`
+      )
+    }
+  } else if (scaleOptions?.includesContainer) {
+    parts.push(
+      `IMPORTANT: Any weight mentioned in the user's context includes the plate/bowl/container visible in the photo. Estimate the container's tare weight from the image, subtract it, and distribute the remaining net food weight across the ingredients. Mention the estimated container weight subtracted in "notes".`
+    )
+  }
+  const prompt = parts.join("\n\n")
 
   const result = await callGemini(
     [

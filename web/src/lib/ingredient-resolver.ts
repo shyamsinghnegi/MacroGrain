@@ -15,6 +15,39 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   ])
 }
 
+function isPlausibleIfctMatch(
+  item: ParsedMealResult["ingredients"][number],
+  matchedName: string,
+  caloriesPer100g: number,
+  proteinPer100g: number
+): boolean {
+  const displayLower = item.displayName.toLowerCase()
+  const matchedLower = matchedName.toLowerCase()
+
+  // Reject dry spice seeds when the user/AI meant a cooked dish or leaves (e.g. "Aloo methi sabji" -> "Fenugreek seeds")
+  if (matchedLower.includes("seeds") && !displayLower.includes("seed")) {
+    return false
+  }
+
+  // IFCT only stores raw/dry ingredients. If the item represents a cooked/prepared
+  // dish (e.g. "Moong dal (cooked)", "Aloo methi sabji", "Whole wheat roti") and
+  // the IFCT hit has >1.7x the calories or protein of the cooked fallback, reject
+  // the raw IFCT match so cooked grams aren't multiplied by dry macros.
+  const looksCookedOrMixed =
+    /\b(cooked|prepared|boiled|steamed|fried|sabji|subzi|curry|gravy|masala|bhaji|roti|chapati|paratha|naan|khichdi|pulao|biryani|soup)\b/.test(
+      displayLower
+    )
+  if (looksCookedOrMixed) {
+    const fbCal = Math.max(20, item.fallbackPer100g.calories)
+    const fbPro = Math.max(1, item.fallbackPer100g.protein)
+    if (caloriesPer100g > fbCal * 1.7 || proteinPer100g > fbPro * 1.7) {
+      return false
+    }
+  }
+
+  return true
+}
+
 async function resolveSingleIngredient(
   item: ParsedMealResult["ingredients"][number]
 ): Promise<ResolvedIngredient> {
@@ -30,7 +63,15 @@ async function resolveSingleIngredient(
         .where(and(eq(foods.source, "ifct"), like(foods.name, `%${query}%`)))
         .limit(1)
 
-      if (localIfct[0]) {
+      if (
+        localIfct[0] &&
+        isPlausibleIfctMatch(
+          item,
+          localIfct[0].name,
+          localIfct[0].caloriesPer100g,
+          localIfct[0].proteinPer100g
+        )
+      ) {
         const f = localIfct[0]
         return {
           displayName: item.displayName,
@@ -51,7 +92,15 @@ async function resolveSingleIngredient(
       }
 
       const ifctHit = await searchIfct(query)
-      if (ifctHit) {
+      if (
+        ifctHit &&
+        isPlausibleIfctMatch(
+          item,
+          ifctHit.name,
+          ifctHit.caloriesPer100g,
+          ifctHit.proteinPer100g
+        )
+      ) {
         return {
           displayName: item.displayName,
           matchedName: ifctHit.name,

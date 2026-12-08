@@ -28,6 +28,8 @@ export function ScanClient() {
   const [capturedPreview, setCapturedPreview] = useState<string | null>(null)
   const [pendingPhoto, setPendingPhoto] = useState<{ kind: "photo"; blob: Blob } | null>(null)
   const [hintText, setHintText] = useState("")
+  const [measuredGrams, setMeasuredGrams] = useState("")
+  const [includesContainer, setIncludesContainer] = useState(false)
   const [savePreset, setSavePreset] = useState(false)
   const [presetName, setPresetName] = useState("")
   const [torchSupported, setTorchSupported] = useState(false)
@@ -238,6 +240,8 @@ export function ScanClient() {
     setCapturingKind(null)
     setPendingPhoto(null)
     setHintText("")
+    setMeasuredGrams("")
+    setIncludesContainer(false)
     setSavePreset(false)
     setPresetName("")
     setCapturedPreview((prev) => {
@@ -246,7 +250,12 @@ export function ScanClient() {
     })
   }
 
-  async function analyzePhoto(kind: "photo" | "label", blob: Blob, hint?: string) {
+  async function analyzePhoto(
+    kind: "photo" | "label",
+    blob: Blob,
+    hint?: string,
+    scaleOptions?: { measuredGrams?: string; includesContainer?: boolean }
+  ) {
     setCapturing(true)
     setCapturingKind(kind)
     const previewUrl = URL.createObjectURL(blob)
@@ -266,6 +275,12 @@ export function ScanClient() {
       formData.set("photo", blob, "capture.jpg")
       if (hint && hint.trim().length > 0) {
         formData.set("hint", hint.trim())
+      }
+      if (scaleOptions?.measuredGrams && scaleOptions.measuredGrams.trim().length > 0) {
+        formData.set("measuredGrams", scaleOptions.measuredGrams.trim())
+      }
+      if (scaleOptions?.includesContainer) {
+        formData.set("includesContainer", "true")
       }
 
       const endpoint = kind === "photo" ? "/api/scan/photo" : "/api/scan/label"
@@ -610,6 +625,33 @@ export function ScanClient() {
                 placeholder="E.g. cooked in 1 tbsp ghee, 2 cups of rice..."
                 className="h-24 w-full resize-none rounded-2xl bg-white/10 p-4 text-sm text-white placeholder-white/40 shadow-inner backdrop-blur-md outline-none focus:bg-white/15 focus:ring-1 focus:ring-accent"
               />
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="1"
+                  value={measuredGrams}
+                  onChange={(e) => setMeasuredGrams(e.target.value)}
+                  placeholder="Scale weight (g)"
+                  aria-label="Scale weight in grams"
+                  className="w-36 rounded-pill border border-white/15 bg-white/10 px-3.5 py-2 font-mono text-xs text-white placeholder-white/45 backdrop-blur-md outline-none focus:border-accent"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSound("toggle")
+                    setIncludesContainer((v) => !v)
+                  }}
+                  aria-pressed={includesContainer}
+                  className={`rounded-pill border px-3.5 py-2 font-mono text-[11px] transition-colors backdrop-blur-md ${
+                    includesContainer
+                      ? "border-accent bg-accent/20 text-accent"
+                      : "border-white/15 bg-white/10 text-white/75"
+                  }`}
+                >
+                  {includesContainer ? "✓ Includes container" : "Includes container"}
+                </button>
+              </div>
               <PresetPicker
                 onSelect={(txt) => setHintText(txt)}
                 savePreset={savePreset}
@@ -629,7 +671,12 @@ export function ScanClient() {
               </button>
               <button
                 type="button"
-                onClick={() => analyzePhoto("photo", pendingPhoto.blob, hintText)}
+                onClick={() =>
+                  analyzePhoto("photo", pendingPhoto.blob, hintText, {
+                    measuredGrams,
+                    includesContainer,
+                  })
+                }
                 className="flex-1 rounded-pill bg-accent py-3.5 text-sm font-bold text-bg shadow-accent-glow"
               >
                 Analyze
