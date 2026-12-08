@@ -45,6 +45,12 @@ export function TimelineClient({
   const [actionMenuFor, setActionMenuFor] = useState<string | null>(null)
   const [copyingEntryId, setCopyingEntryId] = useState<string | null>(null)
   const [copyHour, setCopyHour] = useState<number>(12)
+  const [confirmDelete, setConfirmDelete] = useState<{
+    kind: "food" | "water"
+    id: string
+    label: string
+    detail: string
+  } | null>(null)
   const [dragEntryId, setDragEntryId] = useState<string | null>(null)
   const [dragMode, setDragMode] = useState<"move" | "copy" | null>(null)
 
@@ -190,7 +196,15 @@ export function TimelineClient({
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleDeleteWater(water.id)}
+                      onClick={() => {
+                        playSound("toggle")
+                        setConfirmDelete({
+                          kind: "water",
+                          id: water.id,
+                          label: `${water.amountMl} ml water`,
+                          detail: "Remove this water entry from your log?",
+                        })
+                      }}
                       disabled={isPending}
                       aria-label="Remove water entry"
                       className="flex size-6 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:text-warning"
@@ -244,7 +258,15 @@ export function TimelineClient({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(entry.id)}
+                        onClick={() => {
+                          playSound("toggle")
+                          setConfirmDelete({
+                            kind: "food",
+                            id: entry.id,
+                            label: entry.name,
+                            detail: `${Math.round(entry.quantityG)}g · ${Math.round(entry.calories)} kcal`,
+                          })
+                        }}
                         disabled={isPending}
                         aria-label="Remove entry"
                         className="flex size-6 shrink-0 items-center justify-center rounded-full text-text-faint transition-colors hover:text-warning"
@@ -331,6 +353,60 @@ export function TimelineClient({
           )
         })}
       </div>
+
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6 backdrop-blur-sm"
+          onClick={() => {
+            playSound("toggle")
+            setConfirmDelete(null)
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-delete-title"
+            onClick={(e) => e.stopPropagation()}
+            className="animate-scale-in w-full max-w-xs rounded-hero border border-hairline bg-surface p-5 shadow-hero"
+          >
+            <p className="font-doto text-[10px] tracking-[0.18em] text-warning uppercase">
+              Remove entry
+            </p>
+            <h2 id="confirm-delete-title" className="mt-1.5 truncate text-base font-semibold text-text">
+              {confirmDelete.label}
+            </h2>
+            <p className="mt-1 font-mono text-xs text-text-muted">{confirmDelete.detail}</p>
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  playSound("toggle")
+                  setConfirmDelete(null)
+                }}
+                className="flex-1 rounded-pill border border-hairline bg-card px-4 py-2.5 font-mono text-xs font-medium text-text"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => {
+                  const target = confirmDelete
+                  setConfirmDelete(null)
+                  if (target.kind === "water") {
+                    handleDeleteWater(target.id)
+                  } else {
+                    handleDelete(target.id)
+                  }
+                }}
+                className="flex-1 rounded-pill bg-warning px-4 py-2.5 font-mono text-xs font-bold text-bg"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

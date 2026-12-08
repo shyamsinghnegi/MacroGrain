@@ -1,0 +1,75 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { playSound } from "@/lib/sounds"
+
+const HEALTH_TIPS = [
+  "Aim for 25–35g protein per meal to stay fuller longer.",
+  "Drink a glass of water before meals to aid hydration & satiety.",
+  "15 mins of morning sun helps top up Vitamin D naturally.",
+  "Pair iron-rich greens with lemon for better absorption.",
+  "30g+ daily fiber supports gut health and steady energy.",
+  "A 10-min walk after dinner blunts post-meal glucose spikes.",
+  "Omega-3s from walnuts, flax, or fish support recovery.",
+  "7–9 hours of sleep keeps hunger hormones (ghrelin) balanced.",
+  "Log foods right after eating so nothing slips through the cracks.",
+  "Consistency beats perfection — even rough logs build awareness.",
+  "Spread protein evenly across breakfast, lunch, and dinner.",
+  "Swap sugary drinks for sparkling water or black coffee.",
+  "8,000+ daily steps quietly add 250–350 kcal of NEAT burn.",
+  "Slow down while eating — fullness signals take ~15 minutes.",
+]
+
+export function MascotTipBubble() {
+  const [index, setIndex] = useState(0)
+  const [typedLen, setTypedLen] = useState(0)
+
+  const tip = HEALTH_TIPS[index]
+
+  useEffect(() => {
+    const rotateId = setInterval(() => {
+      setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
+      setTypedLen(0)
+    }, 14_000)
+    return () => clearInterval(rotateId)
+  }, [])
+
+  useEffect(() => {
+    const typeId = setInterval(() => {
+      setTypedLen((len) => {
+        if (len >= tip.length) {
+          clearInterval(typeId)
+          return len
+        }
+        return len + 1
+      })
+    }, 22)
+    return () => clearInterval(typeId)
+  }, [tip])
+
+  function nextTip() {
+    playSound("mascot")
+    setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
+    setTypedLen(0)
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={nextTip}
+      aria-label="Next health tip"
+      className="relative max-w-[210px] rounded-hero border border-hairline bg-surface/95 px-3.5 py-2 text-left shadow-card transition-transform active:scale-95 sm:max-w-[250px]"
+    >
+      <p className="font-mono text-[10px] leading-snug text-text-muted">
+        {tip.slice(0, typedLen)}
+        {typedLen < tip.length && (
+          <span className="ml-0.5 inline-block h-2.5 w-1 animate-pulse bg-accent align-middle" />
+        )}
+      </p>
+      <span
+        aria-hidden="true"
+        className="absolute -bottom-1.5 right-6 size-3 rotate-45 border-r border-b border-hairline bg-surface/95"
+      />
+    </button>
+  )
+}

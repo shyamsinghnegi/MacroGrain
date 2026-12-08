@@ -3,7 +3,7 @@
 // Lightweight Web Audio API UI sound synthesizer + native Capacitor/web
 // vibration feedback — zero external audio files, instant playback.
 
-export type SoundEffect = "boot" | "water" | "nav" | "toggle" | "success" | "remove"
+export type SoundEffect = "boot" | "water" | "nav" | "toggle" | "success" | "remove" | "mascot"
 
 const SOUND_KEY = "macrograin_sound_enabled"
 const HAPTICS_KEY = "macrograin_haptics_enabled"
@@ -69,6 +69,7 @@ const HAPTIC_DURATIONS_MS: Record<SoundEffect, number> = {
   remove: 115,
   success: 130,
   boot: 85,
+  mascot: 35,
 }
 
 const HAPTIC_PATTERNS: Record<SoundEffect, number | number[]> = {
@@ -78,6 +79,7 @@ const HAPTIC_PATTERNS: Record<SoundEffect, number | number[]> = {
   remove: [70, 30, 50],
   success: [50, 35, 90],
   boot: 85,
+  mascot: 35,
 }
 
 export function triggerHaptic(effect: SoundEffect): void {
@@ -211,6 +213,15 @@ export function playSound(effect: SoundEffect) {
       tone(ctx, bus, 659.25, 659.25, 0.095, 0, 0.9, "triangle")
       tone(ctx, bus, 830.61, 830.61, 0.095, 0.065, 0.9, "triangle")
       tone(ctx, bus, 987.77, 987.77, 0.17, 0.13, 1.0, "triangle")
+    } else if (effect === "mascot") {
+      // Animal Crossing-style rapid pitched syllable chatter
+      const syllables = [540, 680, 610, 760, 640, 820, 700]
+      syllables.forEach((baseFreq, idx) => {
+        const jitter = (Math.random() - 0.5) * 70
+        const start = baseFreq + jitter
+        const end = start * (idx % 2 === 0 ? 1.14 : 0.9)
+        tone(ctx, bus, start, end, 0.048, idx * 0.052, 0.75, "triangle")
+      })
     }
   } catch {
     // ignore audio errors when autoplay is restricted

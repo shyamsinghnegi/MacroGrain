@@ -14,7 +14,7 @@ const tabs = [
   { href: "/timeline", label: "LOG", isFab: false },
   { href: "/scan", label: "", isFab: true },
   { href: "/weight", label: "WEIGHT", isFab: false },
-  { href: "/settings", label: "MORE", isFab: false },
+  { href: "/settings", label: "SETTINGS", isFab: false },
 ] as const
 
 export function BottomNav() {

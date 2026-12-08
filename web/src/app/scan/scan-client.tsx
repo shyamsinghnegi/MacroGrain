@@ -8,6 +8,7 @@ import Link from "next/link"
 import { Skeleton } from "@/components/skeleton"
 import { PresetPicker } from "@/components/preset-picker"
 import { GrainBuddy } from "@/components/grain-buddy"
+import { playSound } from "@/lib/sounds"
 
 type ScanState = "idle" | "searching" | "found" | "not_found" | "camera_error"
 type ScanMode = "barcode" | "ai_photo"
@@ -33,6 +34,7 @@ export function ScanClient() {
   const [torchOn, setTorchOn] = useState(false)
   const [tapFocusSupported, setTapFocusSupported] = useState(false)
   const [focusRing, setFocusRing] = useState<{ x: number; y: number; key: number } | null>(null)
+  const [shutterFlash, setShutterFlash] = useState(false)
   const focusRingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const galleryKindRef = useRef<"photo" | "label">("photo")
 
@@ -306,6 +308,10 @@ export function ScanClient() {
     const canvas = canvasRef.current
     if (!video || !canvas || capturing) return
 
+    playSound("success")
+    setShutterFlash(true)
+    setTimeout(() => setShutterFlash(false), 160)
+
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
     const ctx = canvas.getContext("2d")
@@ -335,6 +341,7 @@ export function ScanClient() {
   }
 
   function pickFromGallery(kind: "photo" | "label") {
+    playSound("toggle")
     galleryKindRef.current = kind
     fileInputRef.current?.click()
   }
@@ -394,6 +401,10 @@ export function ScanClient() {
 
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_40%,transparent,rgba(0,0,0,.7))]" />
 
+      {shutterFlash && (
+        <div className="pointer-events-none absolute inset-0 z-30 bg-white/80 transition-opacity duration-150" />
+      )}
+
       {focusRing && (
         <span
           key={focusRing.key}
@@ -414,7 +425,10 @@ export function ScanClient() {
           <div className="flex items-center gap-1 rounded-full bg-black/50 p-1 backdrop-blur-md">
             <button
               type="button"
-              onClick={() => setMode("barcode")}
+              onClick={() => {
+                playSound("toggle")
+                setMode("barcode")
+              }}
               className={`rounded-full px-3 py-1.5 font-mono text-[10px] tracking-wide uppercase transition-colors ${
                 mode === "barcode" ? "bg-accent text-bg" : "text-white/60"
               }`}
@@ -423,7 +437,10 @@ export function ScanClient() {
             </button>
             <button
               type="button"
-              onClick={() => setMode("ai_photo")}
+              onClick={() => {
+                playSound("toggle")
+                setMode("ai_photo")
+              }}
               className={`rounded-full px-3 py-1.5 font-mono text-[10px] tracking-wide uppercase transition-colors ${
                 mode === "ai_photo" ? "bg-accent text-bg" : "text-white/60"
               }`}
@@ -434,7 +451,10 @@ export function ScanClient() {
           {torchSupported ? (
             <button
               type="button"
-              onClick={toggleTorch}
+              onClick={() => {
+                playSound("toggle")
+                toggleTorch()
+              }}
               aria-label={torchOn ? "Turn off flash" : "Turn on flash"}
               aria-pressed={torchOn}
               className={`flex size-11 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
@@ -484,7 +504,7 @@ export function ScanClient() {
                   type="button"
                   disabled={capturing}
                   onClick={() => capturePhoto("photo")}
-                  className="flex items-center gap-2 rounded-pill bg-accent px-5 py-3 text-sm font-bold text-bg shadow-accent-glow disabled:opacity-60 landscape:px-4 landscape:py-2"
+                  className="flex items-center gap-2 rounded-pill bg-accent px-5 py-3 text-sm font-bold text-bg shadow-accent-glow transition-transform active:scale-95 disabled:opacity-60 landscape:px-4 landscape:py-2"
                 >
                   <Camera size={16} />
                   {capturing ? "Analyzing…" : "Snap meal"}
@@ -493,7 +513,7 @@ export function ScanClient() {
                   type="button"
                   disabled={capturing}
                   onClick={() => capturePhoto("label")}
-                  className="flex items-center gap-2 rounded-pill border-[1.5px] border-white/25 px-5 py-3 text-sm font-medium text-white disabled:opacity-60 landscape:px-4 landscape:py-2"
+                  className="flex items-center gap-2 rounded-pill border-[1.5px] border-white/25 px-5 py-3 text-sm font-medium text-white transition-transform active:scale-95 disabled:opacity-60 landscape:px-4 landscape:py-2"
                 >
                   Read label
                 </button>
@@ -503,7 +523,7 @@ export function ScanClient() {
                   type="button"
                   disabled={capturing}
                   onClick={() => pickFromGallery("photo")}
-                  className="flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 font-mono text-[11px] text-white backdrop-blur-md disabled:opacity-60 landscape:py-1.5"
+                  className="flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 font-mono text-[11px] text-white backdrop-blur-md transition-transform active:scale-95 disabled:opacity-60 landscape:py-1.5"
                 >
                   <ImageIcon size={13} />
                   Meal from gallery
@@ -512,7 +532,7 @@ export function ScanClient() {
                   type="button"
                   disabled={capturing}
                   onClick={() => pickFromGallery("label")}
-                  className="flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 font-mono text-[11px] text-white backdrop-blur-md disabled:opacity-60 landscape:py-1.5"
+                  className="flex items-center gap-1.5 rounded-pill bg-black/50 px-3.5 py-2 font-mono text-[11px] text-white backdrop-blur-md transition-transform active:scale-95 disabled:opacity-60 landscape:py-1.5"
                 >
                   <ImageIcon size={13} />
                   Label from gallery

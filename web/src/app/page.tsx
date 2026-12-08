@@ -8,8 +8,8 @@ import { redirect } from "next/navigation"
 import { resolveTarget, dailyMacroTargets, estimateStepCalories } from "@/lib/targets"
 import { dayBounds, toDateParam } from "@/lib/dates"
 import { SegBar } from "@/components/seg-bar"
-import { Settings } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
+import { MascotTipBubble } from "@/components/mascot-tip-bubble"
 import { Onboarding } from "@/components/onboarding"
 import { DitherBg } from "@/components/dither-bg"
 import { CalorieChart } from "@/components/calorie-chart"
@@ -143,18 +143,12 @@ export default async function Home({
     <div className="relative mx-auto flex min-h-screen w-full flex-col gap-8 overflow-hidden pt-16 pb-36 sm:max-w-xl">
       <DitherBg height={430} fadeAt={30} />
 
-      <div className="relative z-10 flex items-center justify-between px-4 sm:px-6">
+      <div className="relative z-10 flex items-center justify-between gap-3 px-4 sm:px-6">
         <div>
           <p className="font-mono text-xs text-text-muted">{todayLabel}</p>
           <p className="mt-0.5 text-xl font-semibold text-text">Today</p>
         </div>
-        <Link
-          href="/settings"
-          className="flex size-11 items-center justify-center rounded-input border border-hairline bg-card text-text-muted"
-          aria-label="Settings"
-        >
-          <Settings size={16} />
-        </Link>
+        {profile.showCompanion && <MascotTipBubble />}
       </div>
 
       <Link
