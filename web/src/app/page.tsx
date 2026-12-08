@@ -5,7 +5,7 @@ import { foodLogs, profiles, weightLogs, sunLogs, activityLogs } from "@/db/sche
 import { and, eq, gte, lt, sum, desc } from "drizzle-orm"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { resolveTarget, dailyMacroTargets } from "@/lib/targets"
+import { resolveTarget, dailyMacroTargets, estimateStepCalories } from "@/lib/targets"
 import { dayBounds, toDateParam } from "@/lib/dates"
 import { buttonClass } from "@/components/button"
 import { SegBar } from "@/components/seg-bar"
@@ -20,6 +20,7 @@ import { OnboardingCookieSync } from "@/components/onboarding-cookie-sync"
 import { MicronutrientStrip } from "@/components/micronutrient-strip"
 import { GrainBuddy, type BuddyMood } from "@/components/grain-buddy"
 import { AnimatedNumber } from "@/components/animated-number"
+import { StepsWidget } from "@/components/steps-widget"
 
 async function signInWithGoogle() {
   "use server"
@@ -124,10 +125,13 @@ export default async function Home({
         : "idle"
 
   const macros = [
-    { label: "PROTEIN", value: consumed.protein, limit: macroTargets.proteinG, color: "var(--color-protein)" },
-    { label: "CARBS", value: consumed.carbs, limit: macroTargets.carbsG, color: "var(--color-carbs)" },
-    { label: "FAT", value: consumed.fat, limit: macroTargets.fatG, color: "var(--color-fat)" },
+    { label: "PROTEIN", short: "P", value: consumed.protein, limit: macroTargets.proteinG, color: "var(--color-protein)" },
+    { label: "CARBS", short: "C", value: consumed.carbs, limit: macroTargets.carbsG, color: "var(--color-carbs)" },
+    { label: "FAT", short: "F", value: consumed.fat, limit: macroTargets.fatG, color: "var(--color-fat)" },
   ]
+
+  const todaySteps = todayActivity?.steps ?? 0
+  const stepBurnKcal = estimateStepCalories(todaySteps, latestWeight?.weightKg ?? 70)
 
   const todayLabel = new Date()
     .toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: tz })
@@ -173,6 +177,9 @@ export default async function Home({
               {remaining >= 0
                 ? `${Math.round(remaining)} kcal remaining`
                 : `${Math.round(-remaining)} kcal over`}
+              {stepBurnKcal > 0 && (
+                <span className="ml-2 text-xs text-accent">· +{stepBurnKcal} burned</span>
+              )}
             </p>
           </div>
           {profile.showCompanion && <GrainBuddy mood={buddyMood} size={42} />}
@@ -224,28 +231,42 @@ export default async function Home({
         </div>
       </div>
 
-      <div className="relative z-10 mx-4 sm:mx-6 flex flex-col gap-4">
-        {macros.map((macro) => (
-          <div key={macro.label} className="rounded-card bg-card p-4 shadow-card">
-            <div className="flex items-baseline justify-between">
-              <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
-                {macro.label}
-              </p>
-              <p className="font-mono text-sm text-text">
-                {Math.round(macro.value)} / {macro.limit}g
-              </p>
-            </div>
-            <div className="mt-2">
-              <SegBar
-                filled={Math.round(Math.min(1, macro.value / macro.limit) * 20)}
-                total={20}
-                color={macro.color}
-                height={8}
-              />
-            </div>
+      <div className="relative z-10 mx-4 grid grid-cols-2 gap-3 sm:mx-6">
+        <Link
+          href="/macros"
+          className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card transition-opacity active:opacity-80"
+        >
+          <p className="label-mono font-doto text-[10px] tracking-[0.16em] text-text-muted uppercase">
+            Macros →
+          </p>
+          <div className="mt-2.5 flex flex-col gap-2.5">
+            {macros.map((macro) => (
+              <div key={macro.label}>
+                <div className="flex items-baseline justify-between font-mono text-[10px]">
+                  <span style={{ color: macro.color }}>{macro.short}</span>
+                  <span className="text-text">
+                    {Math.round(macro.value)}
+                    <span className="text-text-faint">/{macro.limit}g</span>
+                  </span>
+                </div>
+                <div className="mt-1">
+                  <SegBar
+                    filled={Math.round(Math.min(1, macro.value / macro.limit) * 10)}
+                    total={10}
+                    color={macro.color}
+                    height={5}
+                    gap={2}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        </Link>
+
+        <StepsWidget steps={todaySteps} weightKg={latestWeight?.weightKg ?? 70} />
+
         <WaterWidget consumedMl={waterConsumedMl} goalMl={profile.waterGoalMl} />
+
         <MicronutrientStrip
           fiberG={consumed.fiber}
           vitaminB12Mcg={consumed.vitaminB12Mcg}
@@ -254,17 +275,6 @@ export default async function Home({
           middaySunDone={Boolean(todaySun)}
           dateParam={todayDateParam}
         />
-        {todayActivity && (
-          <div className="flex items-center justify-between rounded-card bg-card px-4 py-3 shadow-card">
-            <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
-              Steps
-            </p>
-            <p className="font-mono text-sm text-text">
-              {todayActivity.steps.toLocaleString()}
-              <span className="ml-1 text-xs text-text-muted">/ 8,000</span>
-            </p>
-          </div>
-        )}
       </div>
 
       <OnboardingCookieSync />

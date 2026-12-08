@@ -39,69 +39,64 @@ export function MicronutrientStrip({
     {
       label: "B12",
       value: vitaminB12Mcg.toFixed(1),
-      target: `${MICRONUTRIENT_TARGETS.vitaminB12Mcg}`,
-      unit: "mcg",
+      target: `${MICRONUTRIENT_TARGETS.vitaminB12Mcg}µg`,
       met: vitaminB12Mcg >= MICRONUTRIENT_TARGETS.vitaminB12Mcg,
     },
     {
       label: "VIT D",
       value: `${Math.round(vitaminDIu)}`,
-      target: `${MICRONUTRIENT_TARGETS.vitaminDIu}`,
-      unit: "IU",
+      target: `${MICRONUTRIENT_TARGETS.vitaminDIu}IU`,
       met: vitaminDIu >= MICRONUTRIENT_TARGETS.vitaminDIu || optimisticSun,
     },
     {
       label: "FIBER",
       value: `${Math.round(fiberG)}`,
-      target: `${MICRONUTRIENT_TARGETS.fiberG}`,
-      unit: "g",
+      target: `${MICRONUTRIENT_TARGETS.fiberG}g`,
       met: fiberG >= MICRONUTRIENT_TARGETS.fiberG,
     },
     {
-      label: "OMEGA-3",
+      label: "Ω-3",
       value: omega3AlaG.toFixed(1),
-      target: `${MICRONUTRIENT_TARGETS.omega3AlaG}`,
-      unit: "g",
+      target: `${MICRONUTRIENT_TARGETS.omega3AlaG}g`,
       met: omega3AlaG >= MICRONUTRIENT_TARGETS.omega3AlaG,
     },
   ]
 
   return (
-    <div className="rounded-card bg-card p-4 shadow-card">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card">
+      <div className="flex items-center justify-between gap-1">
         <Link
           href="/macros"
-          className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase hover:text-text"
+          className="label-mono font-doto text-[10px] tracking-[0.14em] text-text-muted uppercase hover:text-text"
         >
-          Micronutrients →
+          Micros →
         </Link>
         <button
           type="button"
           disabled={pending}
           onClick={handleSunToggle}
           aria-pressed={optimisticSun}
-          className={`flex items-center gap-1.5 rounded-pill border px-2.5 py-1 font-mono text-[10px] transition-colors ${
+          className={`flex items-center gap-1 rounded-pill border px-2 py-0.5 font-mono text-[9px] transition-colors ${
             optimisticSun
               ? "border-accent/50 bg-accent/15 text-accent"
               : "border-hairline bg-surface text-text-muted hover:text-text"
           }`}
         >
-          <Sun size={11} />
-          +15m Midday Sun
+          <Sun size={10} />
+          +15m
         </button>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
         {items.map((item) => (
           <div
             key={item.label}
-            className="rounded-input border border-hairline bg-surface px-2.5 py-2"
+            className="rounded-input border border-hairline bg-surface px-2 py-1.5"
           >
-            <p className="font-mono text-[9px] text-text-faint">{item.label}</p>
-            <p className={`mt-0.5 font-mono text-xs font-semibold ${item.met ? "text-accent" : "text-text"}`}>
+            <p className="font-mono text-[8px] text-text-faint">{item.label}</p>
+            <p className={`font-mono text-[11px] font-semibold ${item.met ? "text-accent" : "text-text"}`}>
               {item.value}
-              <span className="ml-0.5 text-[10px] font-normal text-text-muted">/{item.target}</span>
+              <span className="ml-0.5 text-[9px] font-normal text-text-muted">/{item.target}</span>
             </p>
-            <p className="font-mono text-[9px] text-text-faint">{item.unit}</p>
           </div>
         ))}
       </div>

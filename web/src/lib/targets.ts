@@ -87,3 +87,9 @@ export function activityLevelFromSteps(avgSteps: number): "sedentary" | "light" 
   if (avgSteps < 12500) return "active"
   return "very_active"
 }
+
+// ~0.0005 kcal per step per kg of body weight (standard walking NEAT estimate).
+export function estimateStepCalories(steps: number, weightKg: number): number {
+  if (steps <= 0) return 0
+  return Math.round(steps * 0.0005 * Math.max(35, weightKg))
+}

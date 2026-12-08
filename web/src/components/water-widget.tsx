@@ -39,65 +39,69 @@ export function WaterWidget({
     setCustomAmount("")
   }
 
-  const filled = Math.round(Math.min(1, optimisticConsumedMl / goalMl) * 20)
+  const filled = Math.round(Math.min(1, optimisticConsumedMl / goalMl) * 12)
 
   return (
-    <div className="rounded-card bg-card p-4 shadow-card">
-      <div className="flex items-baseline justify-between">
-        <p className="flex items-center gap-1.5 label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
-          <Droplet size={11} className="text-info" />
-          Water
-        </p>
-        <div className="flex items-center gap-1">
-          <p className="font-mono text-sm text-text">
-            {(optimisticConsumedMl / 1000).toFixed(2)} / {(goalMl / 1000).toFixed(1)} L
+    <div className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card">
+      <div>
+        <div className="flex items-center justify-between">
+          <p className="flex items-center gap-1 label-mono font-doto text-[10px] tracking-[0.16em] text-text-muted uppercase">
+            <Droplet size={11} className="text-info" />
+            Water
           </p>
           <Link
             href="/timeline"
             aria-label="Edit logged water"
-            className="flex size-7 items-center justify-center text-text-faint transition-colors hover:text-text-muted"
+            className="flex size-5 items-center justify-center text-text-faint transition-colors hover:text-text-muted"
           >
-            <ChevronRight size={14} />
+            <ChevronRight size={13} />
           </Link>
         </div>
+        <p className="mt-1 font-mono text-xs font-semibold text-text">
+          {(optimisticConsumedMl / 1000).toFixed(2)}
+          <span className="ml-0.5 font-normal text-text-muted">
+            / {(goalMl / 1000).toFixed(1)}L
+          </span>
+        </p>
+        <div className="mt-2">
+          <SegBar filled={filled} total={12} color="var(--color-info)" height={6} gap={2} />
+        </div>
       </div>
-      <div className="mt-2">
-        <SegBar filled={filled} total={20} color="var(--color-info)" height={8} />
-      </div>
-      <div className="mt-3 flex flex-col gap-2">
-        <div className="flex gap-2">
+
+      <div className="mt-3 flex flex-col gap-1.5">
+        <div className="grid grid-cols-3 gap-1">
           {QUICK_AMOUNTS.map((ml) => (
             <button
               key={ml}
               type="button"
               disabled={pending}
               onClick={() => logAmount(ml)}
-              className="flex-1 rounded-pill border border-hairline bg-surface py-2 font-mono text-xs text-text transition-all duration-150 hover:bg-card-alt active:scale-95 disabled:opacity-50"
+              className="rounded-pill border border-hairline bg-surface py-1.5 font-mono text-[10px] text-text transition-all duration-150 hover:bg-card-alt active:scale-95 disabled:opacity-50"
             >
-              +{ml} ml
+              +{ml}
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-1">
           <input
             type="number"
             inputMode="decimal"
             step="1"
             min={1}
             max={5000}
-            placeholder="Custom ml"
+            placeholder="ml"
             value={customAmount}
             onChange={(e) => setCustomAmount(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") logCustomAmount()
             }}
-            className="min-w-0 flex-1 rounded-pill border border-hairline bg-surface px-3 py-2 font-mono text-xs text-text outline-none [appearance:textfield] focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="min-w-0 flex-1 rounded-pill border border-hairline bg-surface px-2.5 py-1 font-mono text-[11px] text-text outline-none [appearance:textfield] focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <button
             type="button"
             disabled={pending || !customAmount}
             onClick={logCustomAmount}
-            className="rounded-pill bg-info px-4 py-2 font-mono text-xs font-bold text-bg transition-all duration-150 active:scale-95 disabled:opacity-40"
+            className="rounded-pill bg-info px-2.5 py-1 font-mono text-[10px] font-bold text-bg transition-all duration-150 active:scale-95 disabled:opacity-40"
           >
             Add
           </button>
