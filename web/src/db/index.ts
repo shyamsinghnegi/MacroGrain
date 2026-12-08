@@ -19,6 +19,7 @@ async function queryD1(sql: string, params: unknown[]) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ sql, params }),
+      signal: AbortSignal.timeout(8_000),
     })
 
     const text = await res.text()

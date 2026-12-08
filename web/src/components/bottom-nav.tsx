@@ -35,7 +35,6 @@ export function BottomNav() {
             <Link
               key={tab.href}
               href={tab.href}
-              prefetch={false}
               aria-label="Scan"
               onClick={() => playSound("nav")}
               className="-mt-1.5 flex size-11 items-center justify-center rounded-full bg-accent shadow-[0_0_22px_color-mix(in_srgb,var(--color-accent)_40%,transparent)]"
@@ -48,7 +47,6 @@ export function BottomNav() {
           <Link
             key={tab.href}
             href={tab.href}
-            prefetch={false}
             onClick={() => playSound("nav")}
             className="flex flex-col items-center gap-1.5 transition-transform duration-150 active:scale-90"
           >
