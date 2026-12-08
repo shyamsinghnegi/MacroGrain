@@ -80,6 +80,7 @@ export function TimelineClient({
   function handleDeleteWater(entryId: string) {
     const formData = new FormData()
     formData.set("entryId", entryId)
+    playSound("remove")
     startTransition(async () => {
       await deleteWaterEntry(formData)
     })
@@ -105,6 +106,7 @@ export function TimelineClient({
     formData.set("hour", String(hour))
     formData.set("timezone", timezone)
     const action = dragMode === "move" ? moveEntry : copyEntry
+    playSound("success")
     startTransition(async () => {
       await action(formData)
     })
@@ -115,6 +117,7 @@ export function TimelineClient({
   function handleDelete(entryId: string) {
     const formData = new FormData()
     formData.set("entryId", entryId)
+    playSound("remove")
     startTransition(async () => {
       await deleteEntry(formData)
     })

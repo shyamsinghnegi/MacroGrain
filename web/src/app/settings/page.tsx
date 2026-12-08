@@ -7,6 +7,7 @@ import Link from "next/link"
 import { ChevronRight, Droplet, Palette } from "lucide-react"
 import { ToastFromParam } from "@/components/toast"
 import { RemindersToggle } from "@/components/reminders-toggle"
+import { FeedbackToggles } from "@/components/feedback-toggles"
 import { UnitToggle } from "@/components/unit-toggle"
 import { DeleteAccountButton } from "@/components/delete-account-button"
 import { MobilePairCard } from "@/components/mobile-pair-card"
@@ -132,6 +133,7 @@ export default async function SettingsPage() {
           </Link>
 
           <RemindersToggle enabled={profile.remindersEnabled} />
+          <FeedbackToggles />
           <MobilePairCard />
         </div>
       </div>

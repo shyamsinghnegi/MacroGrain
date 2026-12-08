@@ -5,6 +5,7 @@ import { logWeight } from "./actions"
 import { Input, FieldError } from "@/components/input"
 import { Button } from "@/components/button"
 import { parseWeightToKg, type UnitSystem } from "@/lib/units"
+import { playSound } from "@/lib/sounds"
 
 export function LogWeightForm({
   emptyState,
@@ -34,14 +35,26 @@ export function LogWeightForm({
               {emptyState.description}
             </p>
           </div>
-          <Button variant="accent" onClick={() => setOpen(true)}>
+          <Button
+            variant="accent"
+            onClick={() => {
+              playSound("toggle")
+              setOpen(true)
+            }}
+          >
             {emptyState.ctaLabel}
           </Button>
         </div>
       )
     }
     return (
-      <Button variant="accent" onClick={() => setOpen(true)}>
+      <Button
+        variant="accent"
+        onClick={() => {
+          playSound("toggle")
+          setOpen(true)
+        }}
+      >
         + Log weight
       </Button>
     )
@@ -51,7 +64,13 @@ export function LogWeightForm({
   const kgValue = inputValue === "" ? "" : parseWeightToKg(Number(inputValue), unitSystem)
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form
+      action={formAction}
+      onSubmit={() => {
+        if (kgValue !== "") playSound("success")
+      }}
+      className="flex flex-col gap-3"
+    >
       <Input
         type="number"
         inputMode="decimal"
