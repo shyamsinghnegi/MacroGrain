@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import { Volume2, VolumeX, Smartphone } from "lucide-react"
 import {
   isSoundEnabled,
@@ -11,19 +11,25 @@ import {
   triggerHaptic,
 } from "@/lib/sounds"
 
-export function FeedbackToggles() {
-  const [sound, setSound] = useState(true)
-  const [haptics, setHaptics] = useState(true)
+const EVENT_NAME = "macrograin-feedback-change"
 
-  useEffect(() => {
-    setSound(isSoundEnabled())
-    setHaptics(isHapticsEnabled())
-  }, [])
+function subscribe(callback: () => void) {
+  window.addEventListener(EVENT_NAME, callback)
+  window.addEventListener("storage", callback)
+  return () => {
+    window.removeEventListener(EVENT_NAME, callback)
+    window.removeEventListener("storage", callback)
+  }
+}
+
+export function FeedbackToggles() {
+  const sound = useSyncExternalStore(subscribe, isSoundEnabled, () => true)
+  const haptics = useSyncExternalStore(subscribe, isHapticsEnabled, () => true)
 
   function toggleSound() {
     const next = !sound
-    setSound(next)
     setSoundEnabled(next)
+    window.dispatchEvent(new Event(EVENT_NAME))
     if (next) {
       playSound("toggle")
     } else {
@@ -33,12 +39,11 @@ export function FeedbackToggles() {
 
   function toggleHaptics() {
     const next = !haptics
-    setHaptics(next)
     setHapticsEnabled(next)
+    window.dispatchEvent(new Event(EVENT_NAME))
     if (next) {
       playSound("toggle")
     } else if (sound) {
-      // Play audio toggle confirmation without firing haptics when turning off
       playSound("toggle")
     }
   }
