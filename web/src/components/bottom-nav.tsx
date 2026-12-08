@@ -22,7 +22,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="bottom-nav-bar fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full items-center justify-around px-5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:max-w-xl landscape:max-w-4xl"
+      className="bottom-nav-bar fixed inset-x-0 bottom-0 z-30 mx-auto grid w-full grid-cols-5 items-center justify-items-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:max-w-xl landscape:max-w-4xl"
       style={{
         height: 84,
         background: "linear-gradient(0deg, var(--color-bg) 82%, transparent)",
