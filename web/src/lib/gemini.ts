@@ -1,14 +1,72 @@
 import "server-only"
 
-// gemini-3.5-flash-lite - lighter/faster than 3.6-flash, cutting AI scan
-// latency; confirm at aistudio.google.com/rate-limit if pricing/free-tier
-// status ever needs rechecking.
-const GEMINI_MODEL = "gemini-3.5-flash-lite"
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`
+// Try the fastest/cheapest model first, then fall back to separate model
+// capacity pools when Google returns transient 503/429 demand spikes.
+const GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-2.5-flash-lite",
+] as const
+
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504])
 
 type GeminiPart =
   | { text: string }
   | { inline_data: { mime_type: string; data: string } }
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function callGeminiModel(
+  model: string,
+  apiKey: string,
+  parts: GeminiPart[],
+  responseSchema: object
+): Promise<{ ok: true; data: unknown } | { ok: false; retryable: boolean; error: Error }> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema,
+        },
+      }),
+      signal: AbortSignal.timeout(20_000),
+    })
+
+    if (!res.ok) {
+      const body = await res.text()
+      return {
+        ok: false,
+        retryable: RETRYABLE_STATUSES.has(res.status),
+        error: new Error(`Gemini API (${model}) error ${res.status}: ${body}`),
+      }
+    }
+
+    const data = await res.json()
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text
+    if (typeof text !== "string") {
+      return {
+        ok: false,
+        retryable: true,
+        error: new Error(`Gemini (${model}) response missing expected text content`),
+      }
+    }
+
+    return { ok: true, data: JSON.parse(text) }
+  } catch (err) {
+    const error = err instanceof Error ? err : new Error(String(err))
+    return { ok: false, retryable: true, error }
+  }
+}
 
 async function callGemini(
   parts: GeminiPart[],
@@ -19,37 +77,34 @@ async function callGemini(
     throw new Error("GEMINI_API_KEY is not set")
   }
 
-  const res = await fetch(GEMINI_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema,
-      },
-    }),
-    // Without this, a hung Gemini request runs until Vercel's own function
-    // timeout kills it, leaving the user staring at an indefinite "Analyzing
-    // meal..." spinner with no clear error.
-    signal: AbortSignal.timeout(45_000),
-  })
+  let lastError: Error = new Error("Gemini request failed")
 
-  if (!res.ok) {
-    const body = await res.text()
-    throw new Error(`Gemini API error ${res.status}: ${body}`)
+  for (let i = 0; i < GEMINI_MODELS.length; i++) {
+    const model = GEMINI_MODELS[i]
+    const maxAttempts = i === 0 ? 2 : 1
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const result = await callGeminiModel(model, apiKey, parts, responseSchema)
+      if (result.ok) {
+        if (i > 0 || attempt > 0) {
+          console.warn(`[gemini] succeeded via fallback model=${model} attempt=${attempt + 1}`)
+        }
+        return result.data
+      }
+
+      lastError = result.error
+      if (!result.retryable) {
+        throw lastError
+      }
+
+      console.warn(`[gemini] transient failure on ${model} (attempt ${attempt + 1}): ${lastError.message}`)
+      if (attempt + 1 < maxAttempts) {
+        await sleep(500 + Math.floor(Math.random() * 400))
+      }
+    }
   }
 
-  const data = await res.json()
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text
-  if (typeof text !== "string") {
-    throw new Error("Gemini response missing expected text content")
-  }
-
-  return JSON.parse(text)
+  throw lastError
 }
 
 export type ParsedIngredient = {
