@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Sun } from "lucide-react"
 import { toggleMiddaySun } from "@/app/sun/actions"
 import { MICRONUTRIENT_TARGETS } from "@/lib/targets"
+import { playSound } from "@/lib/sounds"
 
 export function MicronutrientStrip({
   fiberG,
@@ -25,6 +26,7 @@ export function MicronutrientStrip({
   const [optimisticSun, setOptimisticSun] = useOptimistic(middaySunDone, (_s, next: boolean) => next)
 
   function handleSunToggle() {
+    playSound("toggle")
     const next = !optimisticSun
     const formData = new FormData()
     formData.set("date", dateParam)

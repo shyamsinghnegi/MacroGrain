@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { Check, AlertTriangle } from "lucide-react"
+import { playSound } from "@/lib/sounds"
 
 // Toast — see design_handoff_macrograin/README.md "Toast":
 // #1A1A1A pill, colored border. Success: lime border, check badge.
@@ -27,6 +28,7 @@ export function ToastFromParam() {
 
   useEffect(() => {
     if (!message) return
+    if (variant === "success") playSound("success")
     timeoutRef.current = setTimeout(() => {
       setDismissed(message)
       const params = new URLSearchParams(searchParams)

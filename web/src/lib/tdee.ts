@@ -131,16 +131,21 @@ export function weeklyTargetSuggestion({
   userGoal: (typeof goal)[number]
 }): WeeklyTargetSuggestion | null {
   const daysLogged = dailyIntakesKcal.length
-  if (daysLogged === 0 || weightEntries.length < 2) return null
+  if (daysLogged === 0) return null
 
   const avgIntakeKcal = dailyIntakesKcal.reduce((a, b) => a + b, 0) / daysLogged
-  const weightDeltaKg = weightEntries[weightEntries.length - 1] - weightEntries[0]
+  const hasEnoughWeights = weightEntries.length >= 2
+  const weightDeltaKg = hasEnoughWeights
+    ? weightEntries[weightEntries.length - 1] - weightEntries[0]
+    : 0
 
   // Measured burn over the actual number of days between the first and
   // last weight entry, not always 7 - a user might log weight on days 1
   // and 5 of the week, not exactly 7 days apart.
   const spanDays = Math.max(1, daysLogged)
-  const estimatedTdeeKcal = avgIntakeKcal - (weightDeltaKg * KCAL_PER_KG) / spanDays
+  const estimatedTdeeKcal = hasEnoughWeights
+    ? avgIntakeKcal - (weightDeltaKg * KCAL_PER_KG) / spanDays
+    : previousTargetKcal
 
   const dailyDelta = (GOAL_RATE_KG_PER_WEEK[userGoal] * KCAL_PER_KG) / 7
   const suggestedTargetKcal = Math.round(estimatedTdeeKcal + dailyDelta)

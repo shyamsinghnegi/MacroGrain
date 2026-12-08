@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import gsap from "gsap"
 import { GrainBuddy } from "./grain-buddy"
+import { playSound } from "@/lib/sounds"
 
 // Seamless handoff from the static OS PWA splash screen into an animated
 // hardware boot sequence (once per browser session, ~550ms total).
@@ -25,6 +26,7 @@ export function BootSplash() {
     if (!visible || !overlayRef.current || !wordmarkRef.current) return
 
     const tl = gsap.timeline({
+      onStart: () => playSound("boot"),
       onComplete: () => setVisible(false),
     })
 

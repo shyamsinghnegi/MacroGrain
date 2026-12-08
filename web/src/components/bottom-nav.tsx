@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Camera } from "lucide-react"
+import { playSound } from "@/lib/sounds"
 
 // Bottom tab bar — see design_handoff_macrograin/Macrograin.dc.html
 // (repeated on every app screen): Home / Log / center Scan FAB / Weight / More.
@@ -36,6 +37,7 @@ export function BottomNav() {
               href={tab.href}
               prefetch={false}
               aria-label="Scan"
+              onClick={() => playSound("nav")}
               className="-mt-1.5 flex size-11 items-center justify-center rounded-full bg-accent shadow-[0_0_22px_color-mix(in_srgb,var(--color-accent)_40%,transparent)]"
             >
               <Camera size={20} className="text-bg" strokeWidth={2.25} />
@@ -47,6 +49,7 @@ export function BottomNav() {
             key={tab.href}
             href={tab.href}
             prefetch={false}
+            onClick={() => playSound("nav")}
             className="flex flex-col items-center gap-1.5 transition-transform duration-150 active:scale-90"
           >
             <TabIcon label={tab.label} active={active} />

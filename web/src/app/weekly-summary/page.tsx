@@ -166,31 +166,45 @@ export default async function WeeklySummaryPage() {
             </div>
           </div>
 
-          <div className="my-4.5">
-            <div className="mb-2.5 flex justify-between">
-              <span className="label-mono font-doto text-[10px] tracking-[0.16em] text-text-faint uppercase">
-                Days logged
-              </span>
-              <span className="font-mono text-xs text-warning">{summary.daysLogged} / 7</span>
+          <div className="my-4.5 grid grid-cols-2 gap-2.5">
+            <div className="rounded-card border border-hairline bg-surface p-3.5">
+              <p className="font-doto text-[10px] tracking-[0.16em] text-text-faint uppercase">
+                Avg intake
+              </p>
+              <p className="mt-1 font-doto text-2xl font-bold text-text">
+                {summary.avgIntakeKcal}
+                <span className="ml-1 font-mono text-xs font-normal text-text-faint">kcal</span>
+              </p>
             </div>
-            <div className="flex gap-1.5">
-              {Array.from({ length: 7 }, (_, i) => (
-                <span
-                  key={i}
-                  className={
-                    i < summary.daysLogged
-                      ? "h-[26px] flex-1 rounded-[5px] bg-warning/80"
-                      : "h-[26px] flex-1 rounded-[5px] border border-dashed border-hairline bg-card-alt"
-                  }
-                />
-              ))}
+            <div className="rounded-card border border-hairline bg-surface p-3.5">
+              <p className="font-doto text-[10px] tracking-[0.16em] text-text-faint uppercase">
+                Days logged
+              </p>
+              <p className="mt-1 font-doto text-2xl font-bold text-warning">
+                {summary.daysLogged}
+                <span className="ml-1 font-mono text-xs font-normal text-text-faint">/ 7</span>
+              </p>
             </div>
           </div>
 
+          <div className="mb-4.5 flex gap-1.5">
+            {Array.from({ length: 7 }, (_, i) => (
+              <span
+                key={i}
+                className={
+                  i < summary.daysLogged
+                    ? "h-[26px] flex-1 rounded-[5px] bg-warning/80"
+                    : "h-[26px] flex-1 rounded-[5px] border border-dashed border-hairline bg-card-alt"
+                }
+              />
+            ))}
+          </div>
+
           <p className="mb-4.5 text-sm leading-relaxed text-text-muted">
-            Only {summary.daysLogged} day{summary.daysLogged === 1 ? "" : "s"} were logged
-            this week — not enough to trust a weight trend or recalculate your burn. Log at
-            least 5 days and 3 weight entries next week for an updated target.
+            Based on {summary.daysLogged} logged day{summary.daysLogged === 1 ? "" : "s"}, your
+            average intake was {summary.avgIntakeKcal} kcal. Log more days and weight entries
+            this week to get accurate results and an updated calorie target (at least 5 food
+            days and 3 weigh-ins).
           </p>
 
           {summary.accepted ? (

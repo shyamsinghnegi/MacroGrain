@@ -302,11 +302,11 @@ export default async function Home({
         </div>
       )}
 
-      <div className="relative z-10 mx-4 sm:mx-6 flex justify-center gap-4">
-        <Link href="/history" className="font-mono text-xs text-text-muted underline">
+      <div className="relative z-10 mx-4 sm:mx-6 flex gap-2.5">
+        <Link href="/history" className={`flex-1 ${buttonClass("secondary")}`}>
           View log history
         </Link>
-        <Link href="/weekly-summary" className="font-mono text-xs text-text-muted underline">
+        <Link href="/weekly-summary" className={`flex-1 ${buttonClass("secondary")}`}>
           Weekly summary
         </Link>
       </div>

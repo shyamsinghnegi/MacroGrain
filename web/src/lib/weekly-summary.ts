@@ -1,9 +1,10 @@
 import "server-only"
 import { db } from "@/db"
 import { foodLogs, weightLogs, weeklyTargetUpdates, profiles } from "@/db/schema"
-import { and, eq, gte, lt, lte, asc } from "drizzle-orm"
+import { and, eq, gte, lt, lte, asc, desc } from "drizzle-orm"
 import { lastCompletedWeek, toDateParam } from "@/lib/dates"
 import { weeklyTargetSuggestion } from "@/lib/tdee"
+import { resolveTarget } from "@/lib/targets"
 
 // Computes (and caches, one row per user per week) the adaptive TDEE
 // checkpoint for the most recently completed week. Idempotent: if a row
@@ -23,11 +24,14 @@ export async function getOrComputeWeeklySummary(userId: string, timezone: string
   })
   if (existing) return existing
 
-  const previousTargetKcal = profile.currentTargetKcal
-  // No target has ever been set (brand new account) - nothing to check
-  // against yet, the initial estimate is still in effect and there's no
-  // "previous" to compare a suggestion to.
-  if (!previousTargetKcal) return null
+  let previousTargetKcal = profile.currentTargetKcal ?? 0
+  if (!previousTargetKcal) {
+    const latestWeight = await db.query.weightLogs.findFirst({
+      where: eq(weightLogs.userId, userId),
+      orderBy: [desc(weightLogs.createdAt)],
+    })
+    previousTargetKcal = resolveTarget(profile, latestWeight?.weightKg)
+  }
 
   const dailyRows = await db
     .select({ calories: foodLogs.calories, datetime: foodLogs.datetime })

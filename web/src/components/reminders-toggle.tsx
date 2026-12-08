@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { toggleReminders } from "@/app/settings/actions"
 import { subscribeToPush, unsubscribeFromPush } from "@/lib/push-subscribe"
+import { playSound } from "@/lib/sounds"
 
 type PermissionState = "unsupported" | "default" | "granted" | "denied"
 type SubStatus = "unknown" | "subscribed" | "not-subscribed"
@@ -142,6 +143,7 @@ export function RemindersToggle({ enabled }: { enabled: boolean }) {
     <div className="flex flex-col gap-1.5 px-4 py-3.5">
       <form
         action={async (formData) => {
+          playSound("toggle")
           const nextEnabled = formData.get("enabled") === "true"
           const native = getNativeNotifications()
           if (native) {

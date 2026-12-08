@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Droplet, ChevronRight } from "lucide-react"
 import { addWater } from "@/app/water/actions"
 import { SegBar } from "@/components/seg-bar"
+import { playSound } from "@/lib/sounds"
 
 const QUICK_AMOUNTS = [250, 500, 750] as const
 
@@ -24,6 +25,7 @@ export function WaterWidget({
   )
 
   function logAmount(amountMl: number) {
+    playSound("water")
     const formData = new FormData()
     formData.set("amountMl", String(amountMl))
     startTransition(async () => {
