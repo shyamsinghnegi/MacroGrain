@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { toggleReminders } from "@/app/settings/actions"
 import { subscribeToPush, unsubscribeFromPush } from "@/lib/push-subscribe"
 import { playSound } from "@/lib/sounds"
@@ -81,8 +81,12 @@ async function scheduleNativeReminders(plugin: CapacitorLocalNotifications) {
 export function RemindersToggle({ enabled }: { enabled: boolean }) {
   const [permission, setPermission] = useState<PermissionState>("unsupported")
   const [iosNeedsInstallState, setIosNeedsInstallState] = useState(false)
-  const [isNative, setIsNative] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const isNative = useSyncExternalStore(
+    () => () => {},
+    () => Boolean(getNativeNotifications()),
+    () => false
+  )
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
   const [subStatus, setSubStatus] = useState<SubStatus>("unknown")
   const [subscribing, setSubscribing] = useState(false)
   const [subscribeError, setSubscribeError] = useState<string | null>(null)
@@ -90,7 +94,6 @@ export function RemindersToggle({ enabled }: { enabled: boolean }) {
   useEffect(() => {
     const native = getNativeNotifications()
     if (native) {
-      setIsNative(true)
       native
         .checkPermissions()
         .then((res) => {
@@ -100,14 +103,21 @@ export function RemindersToggle({ enabled }: { enabled: boolean }) {
           setSubStatus(res.display === "granted" ? "subscribed" : "not-subscribed")
         })
         .catch(() => setPermission("unsupported"))
-        .finally(() => setMounted(true))
       return
     }
 
-    setPermission(readPermission())
-    setIosNeedsInstallState(needsIosInstall())
-    setMounted(true)
-    checkSubscribed().then((subscribed) => setSubStatus(subscribed ? "subscribed" : "not-subscribed"))
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      setPermission(readPermission())
+      setIosNeedsInstallState(needsIosInstall())
+    })
+    checkSubscribed().then((subscribed) => {
+      if (!cancelled) setSubStatus(subscribed ? "subscribed" : "not-subscribed")
+    })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   async function enablePush() {

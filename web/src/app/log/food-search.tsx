@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { Sparkles } from "lucide-react"
 import { NewFoodForm } from "./new-food-form"
@@ -73,8 +73,7 @@ export function FoodSearch({
   const [showCreate, setShowCreate] = useState(false)
   const requestIdRef = useRef(0)
 
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
 
   const runSearch = useCallback((q: string, offset: number) => {
     const requestId = ++requestIdRef.current

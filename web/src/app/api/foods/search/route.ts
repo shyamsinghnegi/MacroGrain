@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   // requests together instead of sequentially roughly halves the external
   // API wait on the first page, which is the dominant cost of every search.
   const usdaEnabled = offset === 0 && !!process.env.USDA_API_KEY
-  let [{ results: hits, totalCount, rawHitCount }, usdaOutcome] = await Promise.all([
+  const [{ results: initialHits, totalCount, rawHitCount }, usdaOutcome] = await Promise.all([
     searchFoodsByName(q, offPage, PAGE_SIZE),
     usdaEnabled
       ? searchUsdaFoods(q, PAGE_SIZE).catch((e) => {
@@ -44,6 +44,7 @@ export async function GET(request: NextRequest) {
         })
       : Promise.resolve(null),
   ])
+  let hits = initialHits
 
   console.log(
     `[foods/search] q="${q}" page=${offPage} -> OFF raw hits=${rawHitCount}, usable (complete nutrition)=${hits.length}, OFF total matches=${totalCount}`
