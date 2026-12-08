@@ -32,7 +32,11 @@ export function MicronutrientStrip({
     formData.set("checked", String(next))
     startTransition(async () => {
       setOptimisticSun(next)
-      await toggleMiddaySun(formData)
+      try {
+        await toggleMiddaySun(formData)
+      } catch {
+        // revert optimistic state cleanly if D1 fails
+      }
     })
   }
 
@@ -45,7 +49,7 @@ export function MicronutrientStrip({
     },
     {
       label: "VIT D · IU",
-      value: `${Math.round(vitaminDIu)}`,
+      value: `${Math.round(vitaminDIu + (optimisticSun ? MICRONUTRIENT_TARGETS.vitaminDIu : 0))}`,
       target: `${MICRONUTRIENT_TARGETS.vitaminDIu}`,
       met: vitaminDIu >= MICRONUTRIENT_TARGETS.vitaminDIu || optimisticSun,
     },

@@ -9,27 +9,48 @@ import * as schema from "./schema"
 // (rows as positional value arrays) - confirmed by reading
 // drizzle-orm/sqlite-proxy/session.js's mapAllResult/mapGetResult.
 async function queryD1(sql: string, params: unknown[]) {
-  const res = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${process.env.CLOUDFLARE_DATABASE_ID}/query`,
-    {
+  const url = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${process.env.CLOUDFLARE_DATABASE_ID}/query`
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.CLOUDFLARE_D1_TOKEN}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ sql, params }),
+    })
+
+    const text = await res.text()
+    let data: { success?: boolean; errors?: { message?: string }[]; result?: { results?: Record<string, unknown>[] }[] } | null = null
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = null
     }
-  )
 
-  const data = await res.json()
+    if (!data) {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 250))
+        continue
+      }
+      throw new Error(`D1 returned non-JSON response (HTTP ${res.status})`)
+    }
 
-  if (!data.success) {
-    const message = data.errors?.[0]?.message ?? "D1 query failed"
-    throw new Error(message)
+    if (!res.ok || !data.success) {
+      const message = data.errors?.[0]?.message ?? `D1 query failed (HTTP ${res.status})`
+      if (attempt === 0 && res.status >= 500) {
+        await new Promise((r) => setTimeout(r, 250))
+        continue
+      }
+      throw new Error(message)
+    }
+
+    const rows: Record<string, unknown>[] = data.result?.[0]?.results ?? []
+    return { rows: rows.map((row) => Object.values(row)) }
   }
 
-  const rows: Record<string, unknown>[] = data.result?.[0]?.results ?? []
-  return { rows: rows.map((row) => Object.values(row)) }
+  throw new Error("D1 query failed after retry")
 }
 
 export const db = drizzle(
