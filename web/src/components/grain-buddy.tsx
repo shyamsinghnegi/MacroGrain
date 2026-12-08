@@ -11,10 +11,12 @@ export function GrainBuddy({
   mood = "idle",
   size = 44,
   className = "",
+  triggerNextTip = false,
 }: {
   mood?: BuddyMood
   size?: number
   className?: string
+  triggerNextTip?: boolean
 }) {
   const rootRef = useRef<SVGSVGElement>(null)
   const scanBeamRef = useRef<SVGRectElement>(null)
@@ -26,26 +28,30 @@ export function GrainBuddy({
 
     const mm = gsap.matchMedia()
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      if (mood === "idle" || mood === "sun") {
-        gsap.to(el, {
-          y: -2,
-          duration: 1.4,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-        })
+      if (mood === "idle" || mood === "sun" || mood === "sleep") {
+        gsap.fromTo(
+          el,
+          { y: 2 },
+          {
+            y: -7,
+            duration: 1.0,
+            repeat: -1,
+            yoyo: true,
+            ease: "sine.inOut",
+          }
+        )
       } else if (mood === "sip" || mood === "celebrate" || mood === "bloom") {
         gsap.fromTo(
           el,
-          { scaleY: 0.86, scaleX: 1.1 },
+          { scaleY: 0.86, scaleX: 1.1, y: 2 },
           {
             scaleY: 1,
             scaleX: 1,
-            y: -3,
-            duration: 0.45,
-            ease: "back.out(2.2)",
-            repeat: mood === "celebrate" ? 2 : 0,
-            yoyo: mood === "celebrate",
+            y: -7,
+            duration: 0.6,
+            ease: "sine.inOut",
+            repeat: -1,
+            yoyo: true,
           }
         )
       } else if (mood === "scan" && scanBeamRef.current) {
@@ -77,8 +83,16 @@ export function GrainBuddy({
       height={size}
       viewBox="0 0 16 16"
       shapeRendering="crispEdges"
-      className={`shrink-0 ${className}`}
-      aria-hidden="true"
+      onClick={
+        triggerNextTip
+          ? () => window.dispatchEvent(new Event("macrograin-next-tip"))
+          : undefined
+      }
+      role={triggerNextTip ? "button" : undefined}
+      tabIndex={triggerNextTip ? 0 : undefined}
+      aria-label={triggerNextTip ? "Next health tip" : undefined}
+      aria-hidden={triggerNextTip ? undefined : true}
+      className={`shrink-0 ${triggerNextTip ? "cursor-pointer transition-transform active:scale-90" : ""} ${className}`}
     >
       {/* Sprout / leaf stem */}
       <rect x="7" y="1" width="2" height="2" fill={bodyColor} />

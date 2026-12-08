@@ -174,7 +174,7 @@ export default async function Home({
               )}
             </p>
           </div>
-          {profile.showCompanion && <GrainBuddy mood={buddyMood} size={42} />}
+          {profile.showCompanion && <GrainBuddy mood={buddyMood} size={42} triggerNextTip />}
         </div>
         <div className="mt-4">
           <SegBar

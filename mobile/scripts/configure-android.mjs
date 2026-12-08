@@ -70,10 +70,10 @@ if (!strings.includes("health_connect_privacy_policy_url")) {
   fs.writeFileSync(stringsPath, strings, "utf8");
 }
 
-// Dark purple (#1a0d2e) adaptive icon background + lime (#c6f24d) reticle seed foreground
+// Pure black (#000000) adaptive icon background + crisp white (#ffffff) GrainBuddy mascot foreground
 const bgXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1a0d2e</color>
+    <color name="ic_launcher_background">#000000</color>
 </resources>
 `;
 fs.writeFileSync(path.join(resDir, "values/ic_launcher_background.xml"), bgXml, "utf8");
@@ -82,48 +82,29 @@ const fgXml = `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="200"
-    android:viewportHeight="200">
+    android:viewportWidth="108"
+    android:viewportHeight="108">
     <group
-        android:scaleX="0.62"
-        android:scaleY="0.62"
-        android:translateX="38"
-        android:translateY="38">
-        <path
-            android:pathData="M 116.93,32.08 A 70,70 0 0,1 167.92,83.07"
-            android:strokeWidth="6"
-            android:strokeColor="#c6f24d"
-            android:strokeLineCap="round" />
-        <path
-            android:pathData="M 167.92,116.93 A 70,70 0 0,1 116.93,167.92"
-            android:strokeWidth="6"
-            android:strokeColor="#c6f24d"
-            android:strokeLineCap="round" />
-        <path
-            android:pathData="M 83.07,167.92 A 70,70 0 0,1 32.08,116.93"
-            android:strokeWidth="6"
-            android:strokeColor="#c6f24d"
-            android:strokeLineCap="round" />
-        <path
-            android:pathData="M 32.08,83.07 A 70,70 0 0,1 83.07,32.08"
-            android:strokeWidth="6"
-            android:strokeColor="#c6f24d"
-            android:strokeLineCap="round" />
-        <path
-            android:pathData="M 100,16 L 100,30 M 100,170 L 100,184 M 16,100 L 30,100 M 170,100 L 184,100"
-            android:strokeWidth="6"
-            android:strokeColor="#c6f24d"
-            android:strokeLineCap="round" />
-        <path
-            android:pathData="M 100,55 C 122,75 130,100 100,145 C 70,100 78,75 100,55 Z"
-            android:strokeWidth="7"
-            android:strokeColor="#c6f24d"
-            android:strokeLineJoin="round" />
-        <path
-            android:pathData="M 100,65 L 100,135"
-            android:strokeWidth="5"
-            android:strokeColor="#c6f24d"
-            android:strokeLineCap="round" />
+        android:scaleX="3.375"
+        android:scaleY="3.375"
+        android:translateX="27"
+        android:translateY="27">
+        <!-- Sprout stem -->
+        <path android:fillColor="#ffffff" android:pathData="M7,1 H9 V3 H7 Z" />
+        <path android:fillColor="#ffffff" android:pathData="M8,1 H10 V2 H8 Z" />
+        <!-- Grain body -->
+        <path android:fillColor="#ffffff" android:pathData="M5,3 H11 V4 H5 Z" />
+        <path android:fillColor="#ffffff" android:pathData="M4,4 H12 V6 H4 Z" />
+        <path android:fillColor="#ffffff" android:pathData="M3,6 H13 V11 H3 Z" />
+        <path android:fillColor="#ffffff" android:pathData="M4,11 H12 V13 H4 Z" />
+        <path android:fillColor="#ffffff" android:pathData="M5,13 H11 V14 H5 Z" />
+        <!-- Little feet -->
+        <path android:fillColor="#ffffff" android:pathData="M5,14 H7 V15 H5 Z" />
+        <path android:fillColor="#ffffff" android:pathData="M9,14 H11 V15 H9 Z" />
+        <!-- Eyes & smile -->
+        <path android:fillColor="#000000" android:pathData="M5,7 H6.5 V9 H5 Z" />
+        <path android:fillColor="#000000" android:pathData="M9.5,7 H11 V9 H9.5 Z" />
+        <path android:fillColor="#000000" android:pathData="M7,10 H9 V11 H7 Z" />
     </group>
 </vector>
 `;

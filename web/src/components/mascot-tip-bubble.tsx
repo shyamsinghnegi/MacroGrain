@@ -30,8 +30,17 @@ export function MascotTipBubble() {
     const rotateId = setInterval(() => {
       setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
       setTypedLen(0)
-    }, 15_000)
-    return () => clearInterval(rotateId)
+    }, 20_000)
+    const onNextTip = () => {
+      triggerHaptic("mascot")
+      setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
+      setTypedLen(0)
+    }
+    window.addEventListener("macrograin-next-tip", onNextTip)
+    return () => {
+      clearInterval(rotateId)
+      window.removeEventListener("macrograin-next-tip", onNextTip)
+    }
   }, [])
 
   useEffect(() => {

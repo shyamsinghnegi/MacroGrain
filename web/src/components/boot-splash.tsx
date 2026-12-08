@@ -51,15 +51,15 @@ export function BootSplash() {
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#0a0a0a]"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-bg"
       aria-hidden="true"
     >
       <GrainBuddy mood="bloom" size={64} />
       <div ref={wordmarkRef} className="text-center opacity-0">
-        <p className="font-doto text-2xl font-black tracking-tight text-[#ededed]">
-          MACRO<span className="text-[#c6f24d]">GRAIN</span>
+        <p className="font-doto text-2xl font-black tracking-tight text-text">
+          MACRO<span className="text-accent">GRAIN</span>
         </p>
-        <p className="mt-1 font-mono text-[10px] tracking-[0.2em] text-[#9e9e9e] uppercase">
+        <p className="mt-1 font-mono text-[10px] tracking-[0.2em] text-text-muted uppercase">
           macro engine · online
         </p>
       </div>
