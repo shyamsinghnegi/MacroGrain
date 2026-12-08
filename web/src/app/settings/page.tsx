@@ -11,6 +11,7 @@ import { FeedbackToggles } from "@/components/feedback-toggles"
 import { UnitToggle } from "@/components/unit-toggle"
 import { DeleteAccountButton } from "@/components/delete-account-button"
 import { MobilePairCard } from "@/components/mobile-pair-card"
+import { SignOutButton } from "@/components/sign-out-button"
 
 // Settings — see design_handoff_macrograin/weekly+goals+accountandsettings.png
 // screen 15 "Account & settings": profile row, DATA SOURCES section with
@@ -144,12 +145,7 @@ export default async function SettingsPage() {
           await signOut()
         }}
       >
-        <button
-          type="submit"
-          className="w-full rounded-pill border-[1.5px] border-warning/40 px-5 py-2 text-sm font-medium text-warning transition-colors hover:border-warning/70"
-        >
-          Sign out
-        </button>
+        <SignOutButton />
       </form>
 
       <DeleteAccountButton />

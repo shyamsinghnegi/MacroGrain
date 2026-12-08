@@ -4,6 +4,9 @@ import { profiles, weightLogs } from "@/db/schema"
 import { desc, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import { ProfileForm } from "./profile-form"
+import { DitherBg } from "@/components/dither-bg"
+import { GrainBuddy } from "@/components/grain-buddy"
+import { SignOutButton } from "@/components/sign-out-button"
 import { getUnitSystem } from "@/lib/unit-preference"
 
 export default async function EditProfilePage() {
@@ -23,11 +26,21 @@ export default async function EditProfilePage() {
   const unitSystem = await getUnitSystem(profile?.unitSystem)
 
   return (
-    <div className="mx-auto w-full px-4 sm:px-6 pt-16 pb-28 sm:max-w-xl">
-      <div className="mb-8 flex items-start justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-text">
-          {profile ? "Edit profile" : "Set up your profile"}
-        </h1>
+    <div className="relative mx-auto w-full overflow-hidden px-4 pt-16 pb-32 sm:max-w-xl sm:px-6">
+      <DitherBg height={300} fadeAt={30} />
+
+      <div className="relative z-10 mb-6 flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          {!profile && <GrainBuddy mood="idle" size={40} />}
+          <div>
+            <p className="font-mono text-[10px] tracking-[0.18em] text-text-muted uppercase">
+              {profile ? "Account" : "Welcome"}
+            </p>
+            <h1 className="text-2xl font-semibold text-text">
+              {profile ? "Edit profile" : "Set up your profile"}
+            </h1>
+          </div>
+        </div>
         {!profile && (
           <form
             action={async () => {
@@ -35,16 +48,17 @@ export default async function EditProfilePage() {
               await signOut()
             }}
           >
-            <button
-              type="submit"
-              className="mt-1 shrink-0 font-mono text-xs text-text-muted underline decoration-dotted underline-offset-2 transition-colors hover:text-text"
-            >
-              Not you? Sign out
-            </button>
+            <SignOutButton
+              label="Not you? Sign out"
+              pendingLabel="Signing out…"
+              className="mt-1 shrink-0 rounded-pill border border-hairline bg-card px-3 py-1.5 font-mono text-[11px] text-text-muted transition-all hover:text-text active:scale-95"
+            />
           </form>
         )}
       </div>
-      <ProfileForm profile={profile} weightKg={latestWeight?.weightKg} unitSystem={unitSystem} />
+      <div className="relative z-10">
+        <ProfileForm profile={profile} weightKg={latestWeight?.weightKg} unitSystem={unitSystem} />
+      </div>
     </div>
   )
 }

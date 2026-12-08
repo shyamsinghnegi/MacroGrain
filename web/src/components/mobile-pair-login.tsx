@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { playSound } from "@/lib/sounds"
 
 type CapacitorAuthWindow = Window & {
   Capacitor?: {
@@ -39,12 +40,15 @@ export function MobilePairLogin() {
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
+        playSound("remove")
         setError(data?.error ?? "Could not pair app.")
         setPending(false)
         return
       }
+      playSound("success")
       window.location.replace("/")
     } catch {
+      playSound("remove")
       setError("Network error. Try again.")
       setPending(false)
     }
@@ -86,6 +90,7 @@ export function MobilePairLogin() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (pending) return
+    playSound("toggle")
     await exchangeCode(code)
   }
 
@@ -93,8 +98,11 @@ export function MobilePairLogin() {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        className="w-full rounded-pill border-[1.5px] border-hairline bg-card py-3.5 text-sm font-semibold text-text-muted transition-colors hover:text-text"
+        onClick={() => {
+          playSound("toggle")
+          setOpen(true)
+        }}
+        className="w-full rounded-pill border-[1.5px] border-hairline bg-card py-3.5 text-sm font-semibold text-text-muted transition-colors hover:text-text active:scale-95"
       >
         Sign in with pairing code
       </button>

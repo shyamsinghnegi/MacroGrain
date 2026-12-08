@@ -233,58 +233,72 @@ export function ProfileForm({
         )}
       </div>
 
-      <div>
-        <div className="flex gap-3">
-          <HeightInput unitSystem={unitSystem} defaultValueCm={profile?.heightCm ?? undefined} />
-          <WeightInput unitSystem={unitSystem} defaultValueKg={weightKg ?? undefined} />
+      <div className="rounded-hero bg-surface p-5 shadow-hero flex flex-col gap-5">
+        <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
+          Body metrics
+        </p>
+
+        <div>
+          <div className="flex gap-3">
+            <HeightInput unitSystem={unitSystem} defaultValueCm={profile?.heightCm ?? undefined} />
+            <WeightInput unitSystem={unitSystem} defaultValueKg={weightKg ?? undefined} />
+          </div>
+          <FieldError message={state?.errors?.heightCm?.[0] ?? state?.errors?.weightKg?.[0]} />
         </div>
-        <FieldError message={state?.errors?.heightCm?.[0] ?? state?.errors?.weightKg?.[0]} />
-      </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Sex</Label>
-        <SegmentedControl name="sex" options={sexes} defaultValue={profile?.sex ?? undefined} />
-        <FieldError message={state?.errors?.sex?.[0]} />
-      </div>
-
-      <StatInput
-        id="birthDate"
-        name="birthDate"
-        label="Date of birth"
-        type="date"
-        defaultValue={profile?.birthDate ?? undefined}
-      />
-      <FieldError message={state?.errors?.birthDate?.[0]} />
-
-      <div className="flex flex-col gap-1.5">
-        <Label>Activity level</Label>
-        <SelectableList
-          name="activityLevel"
-          options={activityLevels}
-          defaultValue={profile?.activityLevel ?? undefined}
-        />
-        <FieldError message={state?.errors?.activityLevel?.[0]} />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label>Goal</Label>
-        <SegmentedControl
-          name="goal"
-          options={goals}
-          defaultValue={profile?.goal ?? "maintain"}
-          onChange={setSelectedGoal}
-        />
-        <FieldError message={state?.errors?.goal?.[0]} />
-      </div>
-
-      {selectedGoal !== "maintain" && (
         <div className="flex flex-col gap-1.5">
-          <Label>How aggressive?</Label>
-          <SelectableList name="pace" options={paces} defaultValue="steady" />
-          <FieldError message={state?.errors?.pace?.[0]} />
+          <Label>Sex</Label>
+          <SegmentedControl name="sex" options={sexes} defaultValue={profile?.sex ?? undefined} />
+          <FieldError message={state?.errors?.sex?.[0]} />
         </div>
-      )}
-      {selectedGoal === "maintain" && <input type="hidden" name="pace" value="steady" />}
+
+        <div>
+          <StatInput
+            id="birthDate"
+            name="birthDate"
+            label="Date of birth"
+            type="date"
+            defaultValue={profile?.birthDate ?? undefined}
+          />
+          <FieldError message={state?.errors?.birthDate?.[0]} />
+        </div>
+      </div>
+
+      <div className="rounded-hero bg-surface p-5 shadow-hero flex flex-col gap-5">
+        <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
+          Activity &amp; goal
+        </p>
+
+        <div className="flex flex-col gap-1.5">
+          <Label>Activity level</Label>
+          <SelectableList
+            name="activityLevel"
+            options={activityLevels}
+            defaultValue={profile?.activityLevel ?? undefined}
+          />
+          <FieldError message={state?.errors?.activityLevel?.[0]} />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label>Goal</Label>
+          <SegmentedControl
+            name="goal"
+            options={goals}
+            defaultValue={profile?.goal ?? "maintain"}
+            onChange={setSelectedGoal}
+          />
+          <FieldError message={state?.errors?.goal?.[0]} />
+        </div>
+
+        {selectedGoal !== "maintain" && (
+          <div className="flex flex-col gap-1.5">
+            <Label>How aggressive?</Label>
+            <SelectableList name="pace" options={paces} defaultValue="steady" />
+            <FieldError message={state?.errors?.pace?.[0]} />
+          </div>
+        )}
+        {selectedGoal === "maintain" && <input type="hidden" name="pace" value="steady" />}
+      </div>
 
       <Button type="submit" variant="accent" disabled={pending} className="mt-2">
         {pending ? "Saving..." : isFirstTime ? "Continue" : "Save changes"}

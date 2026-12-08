@@ -23,7 +23,7 @@ import { StepsWidget } from "@/components/steps-widget"
 
 async function signInWithGoogle() {
   "use server"
-  await signIn("google")
+  await signIn("google", undefined, { prompt: "select_account" })
 }
 
 const chartRanges = { "7D": 7, "30D": 30 } as const
