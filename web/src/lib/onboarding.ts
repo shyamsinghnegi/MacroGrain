@@ -9,6 +9,11 @@ export async function markOnboardingComplete() {
   cookieStore.set(COOKIE_NAME, "1", { maxAge: COOKIE_MAX_AGE_SECONDS, path: "/" })
 }
 
+export async function clearOnboardingComplete() {
+  const cookieStore = await cookies()
+  cookieStore.delete(COOKIE_NAME)
+}
+
 export async function hasCompletedOnboarding() {
   const cookieStore = await cookies()
   return cookieStore.get(COOKIE_NAME)?.value === "1"

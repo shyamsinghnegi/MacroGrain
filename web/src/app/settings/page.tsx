@@ -12,6 +12,7 @@ import { UnitToggle } from "@/components/unit-toggle"
 import { DeleteAccountButton } from "@/components/delete-account-button"
 import { MobilePairCard } from "@/components/mobile-pair-card"
 import { SignOutButton } from "@/components/sign-out-button"
+import { clearOnboardingComplete } from "@/lib/onboarding"
 
 // Settings — see design_handoff_macrograin/weekly+goals+accountandsettings.png
 // screen 15 "Account & settings": profile row, DATA SOURCES section with
@@ -142,6 +143,7 @@ export default async function SettingsPage() {
       <form
         action={async () => {
           "use server"
+          await clearOnboardingComplete()
           await signOut()
         }}
       >

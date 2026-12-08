@@ -4,24 +4,27 @@ import { profiles, weightLogs } from "@/db/schema"
 import { asc, eq } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import Link from "next/link"
+import { Activity, Cake, Ruler, Scale, Target, User } from "lucide-react"
 import { buttonClass } from "@/components/button"
 import { WeightChart } from "@/components/weight-chart"
 import { OnboardingCookieSync } from "@/components/onboarding-cookie-sync"
+import { DitherBg } from "@/components/dither-bg"
+import { GrainBuddy } from "@/components/grain-buddy"
 import { getUnitSystem } from "@/lib/unit-preference"
 import { formatWeight, formatHeight } from "@/lib/units"
 
-const activityLabels: Record<string, string> = {
-  sedentary: "Sedentary",
-  light: "Light (1-3 days/week)",
-  moderate: "Moderate (3-5 days/week)",
-  active: "Active (6-7 days/week)",
-  very_active: "Very active",
+const activityLabels: Record<string, { label: string; sub: string }> = {
+  sedentary: { label: "Sedentary", sub: "Desk · ×1.2" },
+  light: { label: "Light", sub: "1–3 d/wk · ×1.375" },
+  moderate: { label: "Moderate", sub: "3–5 d/wk · ×1.55" },
+  active: { label: "Active", sub: "6–7 d/wk · ×1.725" },
+  very_active: { label: "Very active", sub: "Max · ×1.9" },
 }
 
-const goalLabels: Record<string, string> = {
-  cut: "Cut",
-  maintain: "Maintain",
-  bulk: "Bulk",
+const goalLabels: Record<string, { label: string; sub: string }> = {
+  cut: { label: "Cut", sub: "Lose fat" },
+  maintain: { label: "Maintain", sub: "Stay steady" },
+  bulk: { label: "Bulk", sub: "Build mass" },
 }
 
 function ageFromBirthDate(birthDate: string) {
@@ -41,8 +44,6 @@ export default async function ProfilePage() {
     redirect("/")
   }
 
-  // Independent queries (neither depends on the other's result) - run
-  // concurrently rather than as two sequential D1 network round-trips.
   const [profile, weightHistory] = await Promise.all([
     db.query.profiles.findFirst({
       where: eq(profiles.userId, session.user.id),
@@ -60,35 +61,78 @@ export default async function ProfilePage() {
   const latestWeight = weightHistory.at(-1)
   const unitSystem = await getUnitSystem(profile.unitSystem)
 
+  const activityInfo = profile.activityLevel ? activityLabels[profile.activityLevel] : null
+  const goalInfo = profile.goal ? goalLabels[profile.goal] : null
+
   const details = [
-    { label: "HEIGHT", value: profile.heightCm ? formatHeight(profile.heightCm, unitSystem) : "—" },
+    {
+      label: "HEIGHT",
+      value: profile.heightCm ? formatHeight(profile.heightCm, unitSystem) : "—",
+      sub: unitSystem === "imperial" ? "Imperial" : "Metric",
+      icon: Ruler,
+    },
     {
       label: "WEIGHT",
       value: latestWeight ? formatWeight(latestWeight.weightKg, unitSystem) : "—",
+      sub: "Latest log",
+      icon: Scale,
     },
     {
       label: "AGE",
-      value: profile.birthDate ? `${ageFromBirthDate(profile.birthDate)}` : "—",
+      value: profile.birthDate ? `${ageFromBirthDate(profile.birthDate)} yrs` : "—",
+      sub: profile.birthDate ?? "Not set",
+      icon: Cake,
     },
-    { label: "SEX", value: profile.sex ? profile.sex : "—" },
+    {
+      label: "SEX",
+      value: profile.sex ? profile.sex : "—",
+      sub: "BMR baseline",
+      icon: User,
+    },
     {
       label: "ACTIVITY",
-      value: profile.activityLevel ? activityLabels[profile.activityLevel] : "—",
+      value: activityInfo?.label ?? "—",
+      sub: activityInfo?.sub ?? "Not set",
+      icon: Activity,
     },
-    { label: "GOAL", value: profile.goal ? goalLabels[profile.goal] : "—" },
+    {
+      label: "GOAL",
+      value: goalInfo?.label ?? "—",
+      sub: goalInfo?.sub ?? "Not set",
+      icon: Target,
+    },
   ]
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-6 px-4 sm:px-6 pt-16 pb-28 sm:max-w-xl">
+    <div className="relative mx-auto flex w-full flex-col gap-6 overflow-hidden px-4 pt-16 pb-28 sm:max-w-xl sm:px-6">
+      <DitherBg height={300} fadeAt={30} />
       <OnboardingCookieSync />
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-text">Profile</h1>
+
+      <div className="relative z-10 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/settings"
+            aria-label="Back to settings"
+            className="font-mono text-lg text-text-muted transition-colors hover:text-text"
+          >
+            ←
+          </Link>
+          <GrainBuddy mood="idle" size={38} />
+          <div>
+            <p className="font-mono text-[10px] tracking-[0.18em] text-text-muted uppercase">
+              {profile.currentTargetKcal ? `${profile.currentTargetKcal} kcal / day` : "Account"}
+            </p>
+            <h1 className="text-2xl font-semibold text-text">
+              {session.user.name ?? "Profile"}
+            </h1>
+          </div>
+        </div>
         <Link href="/profile/edit" className={buttonClass("secondary")}>
           Edit
         </Link>
       </div>
 
-      <div className="rounded-hero bg-surface p-6 shadow-hero">
+      <div className="relative z-10 rounded-hero bg-surface p-6 shadow-hero">
         <p className="label-mono font-doto text-[11px] tracking-[0.18em] text-text-muted uppercase">
           Weight trend
         </p>
@@ -99,17 +143,25 @@ export default async function ProfilePage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {details.map((detail) => (
-          <div key={detail.label} className="rounded-card bg-card p-4 shadow-card">
-            <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
-              {detail.label}
-            </p>
-            <p className="mt-1 font-mono text-lg text-text capitalize">
-              {detail.value}
-            </p>
-          </div>
-        ))}
+      <div className="relative z-10 grid grid-cols-2 gap-3 md:grid-cols-3">
+        {details.map((detail) => {
+          const Icon = detail.icon
+          return (
+            <div
+              key={detail.label}
+              className="flex flex-col justify-between rounded-card border border-hairline bg-card p-4 shadow-card"
+            >
+              <p className="label-mono flex items-center gap-1.5 font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
+                <Icon size={11} className="text-accent" />
+                {detail.label}
+              </p>
+              <p className="mt-2 font-doto text-2xl font-bold text-text capitalize">
+                {detail.value}
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] text-text-faint">{detail.sub}</p>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

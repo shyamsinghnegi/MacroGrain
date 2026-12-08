@@ -8,6 +8,7 @@ import { DitherBg } from "@/components/dither-bg"
 import { GrainBuddy } from "@/components/grain-buddy"
 import { SignOutButton } from "@/components/sign-out-button"
 import { getUnitSystem } from "@/lib/unit-preference"
+import { clearOnboardingComplete } from "@/lib/onboarding"
 
 export default async function EditProfilePage() {
   const session = await auth()
@@ -26,7 +27,7 @@ export default async function EditProfilePage() {
   const unitSystem = await getUnitSystem(profile?.unitSystem)
 
   return (
-    <div className="relative mx-auto w-full overflow-hidden px-4 pt-16 pb-32 sm:max-w-xl sm:px-6">
+    <div className="relative mx-auto w-full overflow-hidden px-4 pt-14 pb-8 sm:max-w-xl sm:px-6">
       <DitherBg height={300} fadeAt={30} />
 
       <div className="relative z-10 mb-6 flex items-start justify-between gap-4">
@@ -45,6 +46,7 @@ export default async function EditProfilePage() {
           <form
             action={async () => {
               "use server"
+              await clearOnboardingComplete()
               await signOut()
             }}
           >

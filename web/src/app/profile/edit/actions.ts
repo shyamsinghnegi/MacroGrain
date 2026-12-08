@@ -3,12 +3,14 @@
 import { auth } from "@/auth"
 import { db } from "@/db"
 import { profiles, weightLogs } from "@/db/schema"
+import { eq } from "drizzle-orm"
 import { ProfileSchema, type ProfileFormState } from "@/lib/profile-schema"
 import { redirect } from "next/navigation"
 import { toDateParam } from "@/lib/dates"
 import { getTimezone } from "@/lib/timezone"
 import { initialTarget, paceToRate } from "@/lib/tdee"
 import { markOnboardingComplete } from "@/lib/onboarding"
+import { setUnitSystemCookie } from "@/lib/unit-preference"
 
 export async function saveProfile(
   _prevState: ProfileFormState,
@@ -34,7 +36,13 @@ export async function saveProfile(
   }
 
   const { heightCm, weightKg, sex, birthDate, activityLevel, goal, pace } = validated.data
+  const rawUnit = formData.get("unitSystem")
+  const chosenUnit = rawUnit === "imperial" ? "imperial" : "metric"
   const userId = session.user.id
+  const existingProfile = await db.query.profiles.findFirst({
+    where: eq(profiles.userId, userId),
+    columns: { userId: true },
+  })
   const tz = await getTimezone()
   const today = toDateParam(new Date(), tz)
 
@@ -55,7 +63,17 @@ export async function saveProfile(
   // versus the transaction wrapper which was throwing on every call.
   await db
     .insert(profiles)
-    .values({ userId, heightCm, sex, birthDate, activityLevel, goal, goalRate, currentTargetKcal })
+    .values({
+      userId,
+      heightCm,
+      sex,
+      birthDate,
+      activityLevel,
+      goal,
+      goalRate,
+      currentTargetKcal,
+      unitSystem: chosenUnit,
+    })
     .onConflictDoUpdate({
       target: profiles.userId,
       set: {
@@ -66,9 +84,12 @@ export async function saveProfile(
         goal,
         goalRate,
         currentTargetKcal,
+        unitSystem: chosenUnit,
         updatedAt: new Date(),
       },
     })
+
+  await setUnitSystemCookie(chosenUnit)
 
   await db
     .insert(weightLogs)
@@ -77,6 +98,10 @@ export async function saveProfile(
       target: [weightLogs.userId, weightLogs.date],
       set: { weightKg },
     })
+
+  if (!existingProfile) {
+    redirect("/onboarding/target")
+  }
 
   await markOnboardingComplete()
 
