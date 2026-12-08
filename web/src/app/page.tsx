@@ -7,7 +7,6 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { resolveTarget, dailyMacroTargets, estimateStepCalories } from "@/lib/targets"
 import { dayBounds, toDateParam } from "@/lib/dates"
-import { buttonClass } from "@/components/button"
 import { SegBar } from "@/components/seg-bar"
 import { Settings } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -279,19 +278,7 @@ export default async function Home({
 
       <OnboardingCookieSync />
 
-      {hasLoggedToday ? (
-        <div className="relative z-10 mx-4 sm:mx-6 flex gap-2.5">
-          <Link href="/scan" className={`flex-1 ${buttonClass("primary")}`}>
-            + Scan
-          </Link>
-          <Link href="/log" className={`flex-1 ${buttonClass("secondary")}`}>
-            Search
-          </Link>
-          <Link href="/log" className={`flex-1 ${buttonClass("secondary")}`}>
-            Manual
-          </Link>
-        </div>
-      ) : (
+      {!hasLoggedToday && (
         <div className="relative z-10 mx-4 sm:mx-6">
           <EmptyState
             headline="Nothing logged yet"
@@ -302,12 +289,24 @@ export default async function Home({
         </div>
       )}
 
-      <div className="relative z-10 mx-4 sm:mx-6 flex gap-2.5">
-        <Link href="/history" className={`flex-1 ${buttonClass("secondary")}`}>
-          View log history
+      <div className="relative z-10 mx-4 sm:mx-6 grid grid-cols-2 gap-3">
+        <Link
+          href="/history"
+          className="flex flex-col justify-between rounded-hero bg-surface p-4 shadow-card transition-opacity active:opacity-80"
+        >
+          <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
+            History →
+          </p>
+          <p className="mt-2 text-sm font-medium text-text">View log history</p>
         </Link>
-        <Link href="/weekly-summary" className={`flex-1 ${buttonClass("secondary")}`}>
-          Weekly summary
+        <Link
+          href="/weekly-summary"
+          className="flex flex-col justify-between rounded-hero bg-surface p-4 shadow-card transition-opacity active:opacity-80"
+        >
+          <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
+            Check-in →
+          </p>
+          <p className="mt-2 text-sm font-medium text-text">Weekly summary</p>
         </Link>
       </div>
     </div>
