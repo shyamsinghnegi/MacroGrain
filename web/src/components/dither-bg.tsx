@@ -127,6 +127,10 @@ export function DitherBg({
     const start = performance.now()
 
     function draw(now: number) {
+      if (document.hidden) {
+        raf = 0
+        return
+      }
       raf = requestAnimationFrame(draw)
       if (now - lastDraw < 40) return
       lastDraw = now
@@ -155,8 +159,22 @@ export function DitherBg({
       ctx.globalAlpha = 1
     }
     const startDelay = setTimeout(() => {
-      raf = requestAnimationFrame(draw)
+      if (!document.hidden) {
+        raf = requestAnimationFrame(draw)
+      }
     }, 350)
+
+    function onVisibilityChange() {
+      if (document.hidden) {
+        if (raf) {
+          cancelAnimationFrame(raf)
+          raf = 0
+        }
+      } else if (!raf) {
+        raf = requestAnimationFrame(draw)
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
 
     function triggerRipple(clientX: number, clientY: number) {
       const rect = canvas.getBoundingClientRect()
@@ -203,6 +221,7 @@ export function DitherBg({
     return () => {
       clearTimeout(startDelay)
       cancelAnimationFrame(raf)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
       document.removeEventListener("pointerdown", onPointerDown)
       resizeObserver.disconnect()
       mediaQuery.removeEventListener("change", onSchemeChange)

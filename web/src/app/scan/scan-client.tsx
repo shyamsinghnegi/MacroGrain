@@ -34,6 +34,7 @@ export function ScanClient() {
   const [presetName, setPresetName] = useState("")
   const [torchSupported, setTorchSupported] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
+  const [cameraReady, setCameraReady] = useState(false)
   const [tapFocusSupported, setTapFocusSupported] = useState(false)
   const [focusRing, setFocusRing] = useState<{ x: number; y: number; key: number } | null>(null)
   const [shutterFlash, setShutterFlash] = useState(false)
@@ -400,7 +401,12 @@ export function ScanClient() {
       <video
         ref={videoRef}
         onPointerDown={tapToFocus}
-        className="absolute inset-0 size-full object-cover"
+        onPlaying={() => setCameraReady(true)}
+        onLoadedData={() => setCameraReady(true)}
+        poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        className={`absolute inset-0 size-full object-cover transition-opacity duration-200 ${
+          cameraReady ? "opacity-100" : "opacity-0"
+        }`}
         muted
         playsInline
         autoPlay
@@ -415,6 +421,16 @@ export function ScanClient() {
       />
 
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_40%,transparent,rgba(0,0,0,.7))]" />
+
+      {!cameraReady && state !== "camera_error" && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
+          <GrainBuddy mood="scan" size={52} />
+          <div className="flex items-center gap-1.5 font-mono text-[11px] text-accent">
+            <span className="size-1.5 animate-pulse rounded-full bg-accent" />
+            INITIALIZING CAMERA…
+          </div>
+        </div>
+      )}
 
       {shutterFlash && (
         <div className="pointer-events-none absolute inset-0 z-30 bg-white/80 transition-opacity duration-150" />

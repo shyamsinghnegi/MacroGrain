@@ -25,6 +25,18 @@ type CapacitorWindow = Window & {
 
 let audioCtx: AudioContext | null = null
 let masterBus: AudioNode | null = null
+let visibilityBound = false
+
+function bindVisibilityPause() {
+  if (visibilityBound || typeof document === "undefined") return
+  visibilityBound = true
+  document.addEventListener("visibilitychange", () => {
+    if (!audioCtx) return
+    if (document.hidden) {
+      audioCtx.suspend().catch(() => {})
+    }
+  })
+}
 
 export function isSoundEnabled(): boolean {
   if (typeof window === "undefined") return true
@@ -84,6 +96,7 @@ const HAPTIC_PATTERNS: Record<SoundEffect, number | number[]> = {
 
 export function triggerHaptic(effect: SoundEffect): void {
   if (typeof window === "undefined") return
+  if (typeof document !== "undefined" && document.hidden) return
   if (!isHapticsEnabled()) return
 
   try {
@@ -122,6 +135,7 @@ function getAudioBus(): { ctx: AudioContext; bus: AudioNode } | null {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       if (!Ctx) return null
       audioCtx = new Ctx()
+      bindVisibilityPause()
 
       // Warm gain boost + brickwall limiter keeps tones audible at normal
       // phone volume without harshness or clipping.
@@ -182,6 +196,7 @@ function tone(
 const MASCOT_SCALE = [260, 290, 320, 345, 370, 405, 330, 390]
 
 export function playMascotBlip(step = 0): void {
+  if (typeof document !== "undefined" && document.hidden) return
   if (!isSoundEnabled()) return
   const audio = getAudioBus()
   if (!audio) return
@@ -199,6 +214,7 @@ export function playMascotBlip(step = 0): void {
 }
 
 export function playSound(effect: SoundEffect) {
+  if (typeof document !== "undefined" && document.hidden) return
   triggerHaptic(effect)
 
   if (!isSoundEnabled()) return

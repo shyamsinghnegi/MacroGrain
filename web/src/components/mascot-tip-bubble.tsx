@@ -28,10 +28,12 @@ export function MascotTipBubble() {
 
   useEffect(() => {
     const rotateId = setInterval(() => {
+      if (document.hidden) return
       setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
       setTypedLen(0)
     }, 20_000)
     const onNextTip = () => {
+      if (document.hidden) return
       triggerHaptic("mascot")
       setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
       setTypedLen(0)
@@ -45,6 +47,7 @@ export function MascotTipBubble() {
 
   useEffect(() => {
     const typeId = setInterval(() => {
+      if (document.hidden) return
       setTypedLen((len) => {
         if (len >= tip.length) {
           clearInterval(typeId)
@@ -72,7 +75,7 @@ export function MascotTipBubble() {
       type="button"
       onClick={nextTip}
       aria-label="Next health tip"
-      className="relative flex min-h-[54px] max-w-[240px] items-center rounded-hero border border-hairline bg-surface/95 px-3.5 py-2.5 text-left shadow-card transition-transform active:scale-95 sm:max-w-[280px]"
+      className="relative flex min-h-[54px] max-w-[240px] items-center rounded-hero border border-hairline bg-surface/95 px-3.5 py-2.5 text-left shadow-card transition-transform active:scale-95 sm:max-w-[280px] md:max-w-xl md:flex-1"
     >
       <p className="font-mono text-xs leading-snug font-semibold text-text">
         {tip.slice(0, typedLen)}
@@ -82,7 +85,7 @@ export function MascotTipBubble() {
       </p>
       <span
         aria-hidden="true"
-        className="absolute -bottom-1.5 right-6 size-3 rotate-45 border-r border-b border-hairline bg-surface/95"
+        className="absolute -bottom-1.5 right-6 size-3 rotate-45 border-r border-b border-hairline bg-surface/95 md:right-auto md:left-32"
       />
     </button>
   )

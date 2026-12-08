@@ -143,8 +143,8 @@ export default async function Home({
     <div className="relative mx-auto flex min-h-screen w-full flex-col gap-8 overflow-hidden pt-16 pb-36 sm:max-w-xl">
       <DitherBg height={430} fadeAt={30} />
 
-      <div className="relative z-10 flex items-center justify-between gap-3 px-4 sm:px-6">
-        <div>
+      <div className="relative z-10 flex items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="shrink-0">
           <p className="font-mono text-xs text-text-muted">{todayLabel}</p>
           <p className="mt-0.5 text-xl font-semibold text-text">Today</p>
         </div>
