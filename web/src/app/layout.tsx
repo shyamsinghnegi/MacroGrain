@@ -9,6 +9,7 @@ import { DayRolloverRefresh } from "@/components/day-rollover-refresh";
 import { PageTransition } from "@/components/page-transition";
 import { BootSplash } from "@/components/boot-splash";
 import { NativeHealthSync } from "@/components/native-health-sync";
+import { NativeBackHandler } from "@/components/native-back-handler";
 import { auth } from "@/auth";
 import { getThemeSettings } from "@/lib/theme";
 import { hasCompletedOnboarding } from "@/lib/onboarding";
@@ -142,6 +143,7 @@ export default async function RootLayout({
         {session?.user && <TimezoneSync />}
         {session?.user && <DayRolloverRefresh />}
         {session?.user && <NativeHealthSync />}
+        <NativeBackHandler />
         <Suspense fallback={null}>
           <ToastFromParam />
         </Suspense>
