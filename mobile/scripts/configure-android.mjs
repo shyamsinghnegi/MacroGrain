@@ -40,9 +40,11 @@ if (!manifest.includes("ACTION_SHOW_PERMISSIONS_RATIONALE")) {
 if (!manifest.includes("android.permission.health.READ_STEPS")) {
   manifest = manifest.replace(
     "</manifest>",
-    `    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    `    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
