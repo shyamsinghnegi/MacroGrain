@@ -442,13 +442,30 @@ body {
     animation: mg-scale-in 150ms ease-out both;
   }
 
+  @keyframes mg-bar-wave {
+    0%,
+    100% {
+      opacity: 0.76;
+      transform: scaleY(0.9);
+    }
+    50% {
+      opacity: 1;
+      transform: scaleY(1.06);
+    }
+  }
+
+  .animate-bar-wave {
+    animation: mg-bar-wave 2.4s ease-in-out infinite;
+  }
+
   /* Respect reduced-motion preference - disable the decorative animations
      above entirely rather than just shortening them, per WCAG guidance. */
   @media (prefers-reduced-motion: reduce) {
     .animate-fade-in,
     .animate-fade-in-up,
     .animate-toast-in,
-    .animate-scale-in {
+    .animate-scale-in,
+    .animate-bar-wave {
       animation: none;
     }
   }

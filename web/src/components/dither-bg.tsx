@@ -83,7 +83,7 @@ export function DitherBg({
       } else {
         const accentHex = styles.getPropertyValue("--color-accent").trim() || "#c6f24d"
         rgb = hexToRgb(accentHex)
-        baseAlphaMax = 0.18
+        baseAlphaMax = 0.34
       }
     }
 
@@ -133,10 +133,12 @@ export function DitherBg({
         const fade = alphaForY(dot.y)
         if (fade <= 0) continue
 
-        // Ambient pulse: slow per-dot sine wave, phase-offset so the whole
-        // grid doesn't blink in unison - reads as a gentle organic shimmer.
-        const pulse = reduceMotion ? 1 : 0.7 + 0.3 * Math.sin(t * 1.1 + dot.phase)
-        const alpha = dot.baseAlpha * baseAlphaMax * fade * pulse + dot.ripple * fade
+        // Ambient diagonal wave + per-dot shimmer so the background feels alive.
+        const wave = reduceMotion
+          ? 1
+          : 0.55 + 0.45 * Math.sin(t * 1.7 - (dot.x + dot.y) * 0.025)
+        const shimmer = reduceMotion ? 1 : 0.8 + 0.2 * Math.sin(t * 1.1 + dot.phase)
+        const alpha = dot.baseAlpha * baseAlphaMax * fade * wave * shimmer + dot.ripple * fade
 
         if (alpha <= 0.001) continue
         ctx.beginPath()
@@ -157,23 +159,8 @@ export function DitherBg({
 
       for (const dot of dots) {
         const dist = Math.hypot(dot.x - originX, dot.y - originY)
-        if (dist < 90) {
-          // Nearer dots brighten more, and GSAP owns the entire ripple
-          // lifecycle for that dot (fast attack, slower decay back to 0) -
-          // the draw loop only ever reads `dot.ripple`, it never writes it,
-          // so there's no fight between a manual decay and this tween.
-          //
-          // `overwrite: true` must NOT be set here (as a timeline default
-          // or per-tween): GSAP's overwrite kills *any other* tween of the
-          // same properties on the same target, including this timeline's
-          // own later children as they start - the previous version of this
-          // code set that default and it silently collapsed the whole
-          // attack+decay sequence to its last frame on every ripple, so the
-          // brightening was never actually visible. `killTweensOf` below
-          // already covers the one case overwrite protection is actually
-          // needed for (a second tap re-triggering this same dot's ripple
-          // before the first has finished).
-          const peak = (1 - dist / 90) * 0.5
+        if (dist < 130) {
+          const peak = (1 - dist / 130) * 0.85
           gsap.killTweensOf(dot)
           dot.ripple = 0
           gsap

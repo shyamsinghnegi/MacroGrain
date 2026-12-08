@@ -26,8 +26,8 @@ export function SegBar({
       {Array.from({ length: clampedFilled }, (_, i) => (
         <div
           key={`on-${i}`}
-          className="animate-scale-in flex-1 rounded-[2px]"
-          style={{ background: color, animationDelay: `${Math.min(i, 12) * 15}ms` }}
+          className="animate-bar-wave flex-1 rounded-[2px]"
+          style={{ background: color, animationDelay: `${i * 75}ms` }}
         />
       ))}
       {Array.from({ length: clampedTotal - clampedFilled }, (_, i) => (

@@ -37,33 +37,33 @@ export function MicronutrientStrip({
 
   const items = [
     {
-      label: "B12",
+      label: "B12 · µg",
       value: vitaminB12Mcg.toFixed(1),
-      target: `${MICRONUTRIENT_TARGETS.vitaminB12Mcg}µg`,
+      target: `${MICRONUTRIENT_TARGETS.vitaminB12Mcg}`,
       met: vitaminB12Mcg >= MICRONUTRIENT_TARGETS.vitaminB12Mcg,
     },
     {
-      label: "VIT D",
+      label: "VIT D · IU",
       value: `${Math.round(vitaminDIu)}`,
-      target: `${MICRONUTRIENT_TARGETS.vitaminDIu}IU`,
+      target: `${MICRONUTRIENT_TARGETS.vitaminDIu}`,
       met: vitaminDIu >= MICRONUTRIENT_TARGETS.vitaminDIu || optimisticSun,
     },
     {
-      label: "FIBER",
+      label: "FIBER · g",
       value: `${Math.round(fiberG)}`,
-      target: `${MICRONUTRIENT_TARGETS.fiberG}g`,
+      target: `${MICRONUTRIENT_TARGETS.fiberG}`,
       met: fiberG >= MICRONUTRIENT_TARGETS.fiberG,
     },
     {
-      label: "Ω-3",
+      label: "Ω-3 · g",
       value: omega3AlaG.toFixed(1),
-      target: `${MICRONUTRIENT_TARGETS.omega3AlaG}g`,
+      target: `${MICRONUTRIENT_TARGETS.omega3AlaG}`,
       met: omega3AlaG >= MICRONUTRIENT_TARGETS.omega3AlaG,
     },
   ]
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card">
+    <div className="flex h-full min-w-0 flex-col justify-between rounded-card bg-card p-3.5 shadow-card">
       <div className="flex items-center justify-between gap-1">
         <Link
           href="/macros"
@@ -76,7 +76,7 @@ export function MicronutrientStrip({
           disabled={pending}
           onClick={handleSunToggle}
           aria-pressed={optimisticSun}
-          className={`flex items-center gap-1 rounded-pill border px-2 py-0.5 font-mono text-[9px] transition-colors ${
+          className={`flex shrink-0 items-center gap-1 rounded-pill border px-2 py-0.5 font-mono text-[9px] transition-colors ${
             optimisticSun
               ? "border-accent/50 bg-accent/15 text-accent"
               : "border-hairline bg-surface text-text-muted hover:text-text"
@@ -90,12 +90,12 @@ export function MicronutrientStrip({
         {items.map((item) => (
           <div
             key={item.label}
-            className="rounded-input border border-hairline bg-surface px-2 py-1.5"
+            className="min-w-0 rounded-input border border-hairline bg-surface px-2 py-1.5"
           >
-            <p className="font-mono text-[8px] text-text-faint">{item.label}</p>
-            <p className={`font-mono text-[11px] font-semibold ${item.met ? "text-accent" : "text-text"}`}>
+            <p className="truncate font-mono text-[8px] text-text-faint">{item.label}</p>
+            <p className={`truncate font-mono text-[10px] font-semibold ${item.met ? "text-accent" : "text-text"}`}>
               {item.value}
-              <span className="ml-0.5 text-[9px] font-normal text-text-muted">/{item.target}</span>
+              <span className="font-normal text-text-muted">/{item.target}</span>
             </p>
           </div>
         ))}
