@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { playSound } from "@/lib/sounds"
+import { playMascotBlip, triggerHaptic } from "@/lib/sounds"
 
 const HEALTH_TIPS = [
   "Aim for 25–35g protein per meal to stay fuller longer.",
@@ -30,7 +30,7 @@ export function MascotTipBubble() {
     const rotateId = setInterval(() => {
       setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
       setTypedLen(0)
-    }, 14_000)
+    }, 30_000)
     return () => clearInterval(rotateId)
   }, [])
 
@@ -41,14 +41,19 @@ export function MascotTipBubble() {
           clearInterval(typeId)
           return len
         }
-        return len + 1
+        const next = len + 1
+        const ch = tip[next - 1]
+        if (next % 2 === 1 && /[a-z0-9]/i.test(ch)) {
+          playMascotBlip(next)
+        }
+        return next
       })
-    }, 22)
+    }, 28)
     return () => clearInterval(typeId)
   }, [tip])
 
   function nextTip() {
-    playSound("mascot")
+    triggerHaptic("mascot")
     setIndex((prev) => (prev + 1) % HEALTH_TIPS.length)
     setTypedLen(0)
   }
@@ -58,12 +63,12 @@ export function MascotTipBubble() {
       type="button"
       onClick={nextTip}
       aria-label="Next health tip"
-      className="relative max-w-[210px] rounded-hero border border-hairline bg-surface/95 px-3.5 py-2 text-left shadow-card transition-transform active:scale-95 sm:max-w-[250px]"
+      className="relative max-w-[240px] rounded-hero border border-hairline bg-surface/95 px-3.5 py-2.5 text-left shadow-card transition-transform active:scale-95 sm:max-w-[280px]"
     >
-      <p className="font-mono text-[10px] leading-snug text-text-muted">
+      <p className="font-mono text-xs leading-snug text-text">
         {tip.slice(0, typedLen)}
         {typedLen < tip.length && (
-          <span className="ml-0.5 inline-block h-2.5 w-1 animate-pulse bg-accent align-middle" />
+          <span className="ml-0.5 inline-block h-3 w-1 animate-pulse bg-accent align-middle" />
         )}
       </p>
       <span

@@ -187,6 +187,25 @@ function tone(
   overtone.stop(now + duration + 0.02)
 }
 
+const MASCOT_SCALE = [520, 580, 640, 690, 740, 810, 660, 780]
+
+export function playMascotBlip(step = 0): void {
+  if (!isSoundEnabled()) return
+  const audio = getAudioBus()
+  if (!audio) return
+  const { ctx, bus } = audio
+
+  try {
+    const base = MASCOT_SCALE[step % MASCOT_SCALE.length]
+    const jitter = (Math.random() - 0.5) * 65
+    const start = base + jitter
+    const end = start * (step % 2 === 0 ? 1.12 : 0.92)
+    tone(ctx, bus, start, end, 0.042, 0, 0.65, "triangle")
+  } catch {
+    // ignore audio errors when autoplay is restricted
+  }
+}
+
 export function playSound(effect: SoundEffect) {
   triggerHaptic(effect)
 
