@@ -123,11 +123,17 @@ export function DitherBg({
     }
 
     let raf = 0
+    let lastDraw = 0
     const start = performance.now()
 
     function draw(now: number) {
+      raf = requestAnimationFrame(draw)
+      if (now - lastDraw < 40) return
+      lastDraw = now
+
       const t = (now - start) / 1000
       ctx.clearRect(0, 0, width, height)
+      ctx.fillStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`
 
       for (const dot of dots) {
         const fade = alphaForY(dot.y)
@@ -141,15 +147,16 @@ export function DitherBg({
         const alpha = dot.baseAlpha * baseAlphaMax * fade * wave * shimmer + dot.ripple * fade
 
         if (alpha <= 0.001) continue
+        ctx.globalAlpha = Math.min(alpha, 1)
         ctx.beginPath()
-        ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.min(alpha, 1)})`
         ctx.arc(dot.x, dot.y, DOT_RADIUS, 0, Math.PI * 2)
         ctx.fill()
       }
-
-      raf = requestAnimationFrame(draw)
+      ctx.globalAlpha = 1
     }
-    raf = requestAnimationFrame(draw)
+    const startDelay = setTimeout(() => {
+      raf = requestAnimationFrame(draw)
+    }, 350)
 
     function triggerRipple(clientX: number, clientY: number) {
       const rect = canvas.getBoundingClientRect()
@@ -194,6 +201,7 @@ export function DitherBg({
     mediaQuery.addEventListener("change", onSchemeChange)
 
     return () => {
+      clearTimeout(startDelay)
       cancelAnimationFrame(raf)
       document.removeEventListener("pointerdown", onPointerDown)
       resizeObserver.disconnect()

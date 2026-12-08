@@ -151,76 +151,83 @@ export default async function Home({
         {profile.showCompanion && <MascotTipBubble />}
       </div>
 
-      <div
-        className="relative z-10 mx-4 rounded-hero bg-surface p-6 shadow-hero sm:mx-6"
-      >
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="label-mono font-doto text-[11px] tracking-[0.18em] text-text-muted uppercase">
-              Today
-            </p>
-            <p className="mt-2 font-doto text-5xl font-black text-text">
-              <AnimatedNumber value={consumed.calories} />
-              <span className="ml-2 font-sans text-lg font-normal text-text-muted">
-                / {target} kcal
-              </span>
-            </p>
-            <p className="mt-1 font-mono text-sm text-text-muted">
-              {remaining >= 0
-                ? `${Math.round(remaining)} kcal remaining`
-                : `${Math.round(-remaining)} kcal over`}
-              {stepBurnKcal > 0 && (
-                <span className="ml-2 text-xs text-accent">· +{stepBurnKcal} burned</span>
-              )}
-            </p>
+      <div className="relative z-10 mx-4 flex flex-col gap-8 sm:mx-6 md:grid md:grid-cols-2 md:items-stretch md:gap-4">
+        <div className="flex flex-col justify-between rounded-hero bg-surface p-6 shadow-hero">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="label-mono font-doto text-[11px] tracking-[0.18em] text-text-muted uppercase">
+                Today
+              </p>
+              <p className="mt-2 font-doto text-5xl font-black text-text">
+                <AnimatedNumber value={consumed.calories} />
+                <span className="ml-2 font-sans text-lg font-normal text-text-muted">
+                  / {target} kcal
+                </span>
+              </p>
+              <p className="mt-1 font-mono text-sm text-text-muted">
+                {remaining >= 0
+                  ? `${Math.round(remaining)} kcal remaining`
+                  : `${Math.round(-remaining)} kcal over`}
+                {stepBurnKcal > 0 && (
+                  <span className="ml-2 text-xs text-accent">· +{stepBurnKcal} burned</span>
+                )}
+              </p>
+            </div>
+            {profile.showCompanion && <GrainBuddy mood={buddyMood} size={42} triggerNextTip />}
           </div>
-          {profile.showCompanion && <GrainBuddy mood={buddyMood} size={42} triggerNextTip />}
-        </div>
-        <div className="mt-4">
-          <SegBar
-            filled={calorieBlocksFilled}
-            total={26}
-            color="var(--color-accent)"
-          />
-        </div>
-      </div>
-
-      <div className="relative z-10 mx-4 sm:mx-6 rounded-hero bg-surface p-5 shadow-hero">
-        <div className="flex items-center justify-between">
-          <p className="label-mono font-doto text-[10px] tracking-[0.2em] text-text-muted uppercase">
-            Calories vs target
-          </p>
-          <div className="flex gap-1.5">
-            {(Object.keys(chartRanges) as ChartRange[]).map((r) => (
-              <Link
-                key={r}
-                href={`/?chart=${r}`}
-                className={`rounded-pill px-2.5 py-1 font-mono text-[10px] transition-colors ${
-                  r === chartRange
-                    ? "bg-text text-bg"
-                    : "bg-card text-text-muted"
-                }`}
-              >
-                {r}
-              </Link>
-            ))}
-          </div>
-        </div>
-        <div className="mt-3">
-          <Suspense fallback={<div className="h-32 w-full animate-pulse rounded-md bg-hairline" />}>
-            <AsyncCalorieChart
-              userId={session.user.id}
-              rangeStart={rangeStart}
-              startOfNextDay={startOfNextDay}
-              rangeDays={rangeDays}
-              tz={tz}
-              target={target}
+          <div className="mt-4">
+            <SegBar
+              filled={calorieBlocksFilled}
+              total={26}
+              color="var(--color-accent)"
             />
-          </Suspense>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-hero bg-surface p-5 shadow-hero">
+          <div className="flex items-center justify-between">
+            <p className="label-mono font-doto text-[10px] tracking-[0.2em] text-text-muted uppercase">
+              Calories vs target
+            </p>
+            <div className="flex gap-1.5">
+              {(Object.keys(chartRanges) as ChartRange[]).map((r) => (
+                <Link
+                  key={r}
+                  href={`/?chart=${r}`}
+                  className={`rounded-pill px-2.5 py-1 font-mono text-[10px] transition-colors ${
+                    r === chartRange
+                      ? "bg-text text-bg"
+                      : "bg-card text-text-muted"
+                  }`}
+                >
+                  {r}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="mt-3">
+            <Suspense
+              fallback={
+                <div className="flex flex-col gap-2">
+                  <div className="aspect-[330/148] w-full animate-pulse rounded-md bg-hairline" />
+                  <div className="h-[15px]" />
+                </div>
+              }
+            >
+              <AsyncCalorieChart
+                userId={session.user.id}
+                rangeStart={rangeStart}
+                startOfNextDay={startOfNextDay}
+                rangeDays={rangeDays}
+                tz={tz}
+                target={target}
+              />
+            </Suspense>
+          </div>
         </div>
       </div>
 
-      <div className="relative z-10 mx-4 grid grid-cols-2 gap-3 sm:mx-6">
+      <div className="relative z-10 mx-4 grid grid-cols-2 gap-3 sm:mx-6 md:gap-4">
         <Link
           href="/macros"
           className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card transition-opacity active:opacity-80"

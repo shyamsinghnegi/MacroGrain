@@ -545,6 +545,13 @@ body {
   }
 }
 
+/* Tablet / iPad & desktop: expand narrow phone column across all pages */
+@media (min-width: 768px) {
+  .sm\:max-w-xl {
+    max-width: min(92vw, 56rem);
+  }
+}
+
 /* Mobile horizontal (landscape) layout: expand narrow portrait column,
    trim excessive top/bottom padding, and keep BottomNav compact. */
 @media (orientation: landscape) and (max-height: 540px) {
