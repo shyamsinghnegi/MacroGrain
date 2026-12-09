@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { useRouter, useSearchParams, usePathname } from "next/navigation"
+import { useSearchParams, usePathname } from "next/navigation"
 import { Check, AlertTriangle } from "lucide-react"
 import { playSound } from "@/lib/sounds"
 
@@ -13,7 +13,6 @@ import { playSound } from "@/lib/sounds"
 // survive a full page navigation after the action completes.
 
 export function ToastFromParam() {
-  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const message = searchParams.get("toast")
@@ -35,7 +34,7 @@ export function ToastFromParam() {
       params.delete("toast")
       params.delete("toastVariant")
       const query = params.toString()
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+      window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname)
     }, 3000)
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current)

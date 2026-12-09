@@ -30,6 +30,7 @@ export function StepsWidget({
   return (
     <Link
       href="/steps"
+      prefetch={false}
       className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card transition-opacity active:opacity-80"
     >
       <div className="flex items-center justify-between">

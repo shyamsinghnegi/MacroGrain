@@ -194,6 +194,7 @@ export default async function Home({
                 <Link
                   key={r}
                   href={`/?chart=${r}`}
+                  prefetch={false}
                   className={`rounded-pill px-2.5 py-1 font-mono text-[10px] transition-colors ${
                     r === chartRange
                       ? "bg-text text-bg"
@@ -230,6 +231,7 @@ export default async function Home({
       <div className="relative z-10 mx-4 grid grid-cols-2 gap-3 sm:mx-6 md:gap-4">
         <Link
           href="/macros"
+          prefetch={false}
           className="flex h-full flex-col justify-between rounded-card bg-card p-3.5 shadow-card transition-opacity active:opacity-80"
         >
           <p className="label-mono font-doto text-[10px] tracking-[0.16em] text-text-muted uppercase">
@@ -289,6 +291,7 @@ export default async function Home({
       <div className="relative z-10 mx-4 sm:mx-6 grid grid-cols-2 gap-3">
         <Link
           href="/history"
+          prefetch={false}
           className="flex flex-col justify-between rounded-hero bg-surface p-4 shadow-card transition-opacity active:opacity-80"
         >
           <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">
@@ -298,6 +301,7 @@ export default async function Home({
         </Link>
         <Link
           href="/weekly-summary"
+          prefetch={false}
           className="flex flex-col justify-between rounded-hero bg-surface p-4 shadow-card transition-opacity active:opacity-80"
         >
           <p className="label-mono font-doto text-[10px] tracking-[0.18em] text-text-muted uppercase">

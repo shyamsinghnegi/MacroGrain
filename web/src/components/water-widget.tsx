@@ -53,6 +53,7 @@ export function WaterWidget({
           </p>
           <Link
             href="/timeline"
+            prefetch={false}
             aria-label="Edit logged water"
             className="flex size-5 items-center justify-center text-text-faint transition-colors hover:text-text-muted"
           >
