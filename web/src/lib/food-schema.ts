@@ -97,6 +97,7 @@ export type AiFoodEstimateFormState =
         fat?: string[]
       }
       message?: string
+      redirectTo?: string
     }
   | undefined
 
@@ -111,5 +112,6 @@ export type LabelEstimateFormState =
         fat?: string[]
       }
       message?: string
+      redirectTo?: string
     }
   | undefined

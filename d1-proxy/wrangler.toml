@@ -1,0 +1,10 @@
+name = "macrograin-d1-proxy"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+# Replace database_id below with your Cloudflare D1 database ID
+# (same value as CLOUDFLARE_DATABASE_ID in Vercel env vars)
+[[d1_databases]]
+binding = "DB"
+database_name = "macrograin"
+database_id = "cf7f1af3-7151-4f00-af97-454cf9050a33"

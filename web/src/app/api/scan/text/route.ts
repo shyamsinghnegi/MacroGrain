@@ -1,6 +1,6 @@
 import { auth } from "@/auth"
 import { NextRequest } from "next/server"
-import { checkAndRecordAiUsage } from "@/lib/ai-usage"
+import { checkAiUsageLimit, recordAiUsage } from "@/lib/ai-usage"
 import { getTimezone } from "@/lib/timezone"
 import { parseMealIngredientsFromText } from "@/lib/gemini"
 import { resolveMealIngredients } from "@/lib/ingredient-resolver"
@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   }
 
   const timezone = await getTimezone()
-  const usage = await checkAndRecordAiUsage(session.user.id, "text", timezone)
+  const usage = await checkAiUsageLimit(session.user.id, timezone)
   
   if (!usage.allowed) {
     return Response.json(
@@ -31,7 +31,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const parsed = await parseMealIngredientsFromText(description.trim())
+    const [parsed] = await Promise.all([
+      parseMealIngredientsFromText(description.trim()),
+      recordAiUsage(session.user.id, "text").catch((err) =>
+        console.error("Failed to record AI usage:", err)
+      ),
+    ])
     const result = await resolveMealIngredients(parsed)
     return Response.json(result)
   } catch (e) {

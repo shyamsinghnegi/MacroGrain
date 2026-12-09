@@ -38,14 +38,13 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.fromTo(
         el,
-        { autoAlpha: 0, x: 28 },
+        { opacity: 0.9, x: 12 },
         {
-          autoAlpha: 1,
+          opacity: 1,
           x: 0,
-          duration: 0.32,
-          ease: "power3.out",
-          
-          clearProps: "transform",
+          duration: 0.16,
+          ease: "power2.out",
+          clearProps: "all",
         }
       )
     })

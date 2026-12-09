@@ -8,22 +8,39 @@ import * as schema from "./schema"
 // (rows as {col: val} objects) into what drizzle-orm/sqlite-proxy expects
 // (rows as positional value arrays) - confirmed by reading
 // drizzle-orm/sqlite-proxy/session.js's mapAllResult/mapGetResult.
-async function queryD1(sql: string, params: unknown[]) {
-  const url = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${process.env.CLOUDFLARE_DATABASE_ID}/query`
+type D1ApiResponse = {
+  success?: boolean
+  errors?: { message?: string }[]
+  result?: { results?: Record<string, unknown>[] }[]
+}
+
+async function fetchD1Endpoint(
+  endpoint: "query" | "batch",
+  payload: unknown
+): Promise<D1ApiResponse> {
+  const proxyUrl = process.env.D1_PROXY_URL?.replace(/\/+$/, "")
+  const proxySecret = process.env.D1_PROXY_SECRET
+  const useProxy = Boolean(proxyUrl && proxySecret)
+
+  const url = useProxy
+    ? `${proxyUrl}/${endpoint}`
+    : `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${process.env.CLOUDFLARE_DATABASE_ID}/query`
+
+  const token = useProxy ? proxySecret! : process.env.CLOUDFLARE_D1_TOKEN
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.CLOUDFLARE_D1_TOKEN}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ sql, params }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8_000),
     })
 
     const text = await res.text()
-    let data: { success?: boolean; errors?: { message?: string }[]; result?: { results?: Record<string, unknown>[] }[] } | null = null
+    let data: D1ApiResponse | null = null
     try {
       data = JSON.parse(text)
     } catch {
@@ -47,11 +64,39 @@ async function queryD1(sql: string, params: unknown[]) {
       throw new Error(message)
     }
 
-    const rows: Record<string, unknown>[] = data.result?.[0]?.results ?? []
-    return { rows: rows.map((row) => Object.values(row)) }
+    return data
   }
 
   throw new Error("D1 query failed after retry")
+}
+
+async function queryD1(sql: string, params: unknown[]) {
+  const data = await fetchD1Endpoint("query", { sql, params })
+  const rows: Record<string, unknown>[] = data.result?.[0]?.results ?? []
+  return { rows: rows.map((row) => Object.values(row)) }
+}
+
+/**
+ * Execute multiple SQL statements in a single HTTP roundtrip when D1_PROXY_URL
+ * is configured, falling back to sequential queryD1 calls otherwise.
+ */
+export async function batchD1(statements: Array<{ sql: string; params: unknown[] }>) {
+  if (statements.length === 0) return []
+  const proxyUrl = process.env.D1_PROXY_URL?.replace(/\/+$/, "")
+  const proxySecret = process.env.D1_PROXY_SECRET
+
+  if (proxyUrl && proxySecret) {
+    const data = await fetchD1Endpoint("batch", { statements })
+    return (data.result ?? []).map((r) => ({
+      rows: (r.results ?? []).map((row) => Object.values(row)),
+    }))
+  }
+
+  const results = []
+  for (const stmt of statements) {
+    results.push(await queryD1(stmt.sql, stmt.params))
+  }
+  return results
 }
 
 export const db = drizzle(

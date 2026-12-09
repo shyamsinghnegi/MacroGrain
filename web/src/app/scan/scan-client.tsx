@@ -328,8 +328,9 @@ export function ScanClient() {
     setShutterFlash(true)
     setTimeout(() => setShutterFlash(false), 160)
 
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
+    const scale = Math.min(1, MAX_UPLOAD_DIMENSION / Math.max(video.videoWidth, video.videoHeight))
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
     const ctx = canvas.getContext("2d")
     if (!ctx) {
       setState("camera_error")
@@ -339,7 +340,7 @@ export function ScanClient() {
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
 
     const blob: Blob | null = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.85)
+      canvas.toBlob(resolve, "image/jpeg", 0.8)
     )
     if (!blob) {
       setState("camera_error")
@@ -362,7 +363,7 @@ export function ScanClient() {
     fileInputRef.current?.click()
   }
 
-  const MAX_UPLOAD_DIMENSION = 2000
+  const MAX_UPLOAD_DIMENSION = 1280
 
   async function downscaleImage(file: Blob): Promise<Blob> {
     const bitmap = await createImageBitmap(file)

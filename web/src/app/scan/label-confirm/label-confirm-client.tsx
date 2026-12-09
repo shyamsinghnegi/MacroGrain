@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import { useActionState } from "react"
+import { useEffect, useState, useActionState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { createLabelFoodAndLog } from "@/app/log/actions"
 import { FieldError } from "@/components/input"
 import { Button } from "@/components/button"
@@ -53,7 +53,15 @@ export function LabelConfirmClient() {
 type FieldKey = "calories" | "protein" | "carbs" | "fat" | "saturatedFat" | "fiber" | "sugars" | "sodium"
 
 function ConfirmForm({ result }: { result: NutritionLabelResult }) {
+  const router = useRouter()
   const [state, formAction, pending] = useActionState(createLabelFoodAndLog, undefined)
+
+  useEffect(() => {
+    if (state?.redirectTo) {
+      sessionStorage.removeItem("mg_label_result")
+      router.replace(state.redirectTo)
+    }
+  }, [state?.redirectTo, router])
   const servingMatch = result.servingSizeDescription?.match(/(\d+(?:\.\d+)?)\s*g/i)
   const [serving, setServing] = useState(servingMatch ? servingMatch[1] : "100")
   const servingValue = Math.max(1, Number(serving) || 0)

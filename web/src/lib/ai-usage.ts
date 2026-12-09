@@ -6,9 +6,8 @@ import { dayBounds } from "@/lib/dates"
 
 const DAILY_LIMIT = 50
 
-export async function checkAndRecordAiUsage(
+export async function checkAiUsageLimit(
   userId: string,
-  kind: (typeof aiScanKind)[number],
   timezone: string
 ): Promise<{ allowed: true } | { allowed: false; usedToday: number }> {
   const { startOfDay } = dayBounds(new Date(), timezone)
@@ -22,6 +21,26 @@ export async function checkAndRecordAiUsage(
     return { allowed: false, usedToday }
   }
 
+  return { allowed: true }
+}
+
+export async function recordAiUsage(
+  userId: string,
+  kind: (typeof aiScanKind)[number]
+): Promise<void> {
   await db.insert(aiUsageLogs).values({ userId, kind })
+}
+
+export async function checkAndRecordAiUsage(
+  userId: string,
+  kind: (typeof aiScanKind)[number],
+  timezone: string
+): Promise<{ allowed: true } | { allowed: false; usedToday: number }> {
+  const limit = await checkAiUsageLimit(userId, timezone)
+  if (!limit.allowed) {
+    return limit
+  }
+
+  await recordAiUsage(userId, kind)
   return { allowed: true }
 }

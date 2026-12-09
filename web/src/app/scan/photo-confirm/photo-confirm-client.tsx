@@ -1,8 +1,8 @@
 "use client"
 
-import { Suspense, useState, useActionState } from "react"
+import { Suspense, useEffect, useState, useActionState } from "react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { createAiFoodAndLog } from "@/app/log/actions"
 import { FieldError } from "@/components/input"
 import { Button } from "@/components/button"
@@ -52,7 +52,15 @@ function PhotoConfirmContent() {
 }
 
 function ConfirmForm({ estimate, returnTo, type }: { estimate: FoodPhotoResult; returnTo: string; type: string }) {
+  const router = useRouter()
   const [state, formAction, pending] = useActionState(createAiFoodAndLog, undefined)
+
+  useEffect(() => {
+    if (state?.redirectTo) {
+      sessionStorage.removeItem("mg_ai_photo_result")
+      router.replace(state.redirectTo)
+    }
+  }, [state?.redirectTo, router])
   const hasIngredients = Array.isArray(estimate.ingredients) && estimate.ingredients.length > 0
   const [ingredientGrams, setIngredientGrams] = useState<number[]>(() =>
     hasIngredients ? estimate.ingredients!.map((i) => i.grams) : []

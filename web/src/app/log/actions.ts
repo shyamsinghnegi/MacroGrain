@@ -1,7 +1,7 @@
 "use server"
 
 import { auth } from "@/auth"
-import { db } from "@/db"
+import { db, batchD1 } from "@/db"
 import { foods, foodLogs } from "@/db/schema"
 import {
   NewFoodSchema,
@@ -103,10 +103,14 @@ export async function createAiFoodAndLog(
     timezone,
   } = validated.data
   const ratio = 100 / portionG
+  const foodId = crypto.randomUUID()
+  const datetime =
+    date && hour !== undefined ? dateAndHourToUtc(date, hour, timezone ?? "UTC") : new Date()
 
-  const [food] = await db
+  const foodInsert = db
     .insert(foods)
     .values({
+      id: foodId,
       name,
       caloriesPer100g: calories * ratio,
       proteinPer100g: protein * ratio,
@@ -118,31 +122,33 @@ export async function createAiFoodAndLog(
       omega3AlaPer100g: omega3AlaG != null ? omega3AlaG * ratio : null,
       source: "ai",
     })
-    .returning({ id: foods.id })
+    .toSQL()
 
-  const datetime =
-    date && hour !== undefined ? dateAndHourToUtc(date, hour, timezone ?? "UTC") : new Date()
+  const logInsert = db
+    .insert(foodLogs)
+    .values({
+      userId: session.user.id,
+      foodId,
+      quantityG: portionG,
+      calories,
+      protein,
+      carbs,
+      fat,
+      fiber: fiber ?? null,
+      vitaminB12Mcg: vitaminB12Mcg ?? null,
+      vitaminDIu: vitaminDIu ?? null,
+      omega3AlaG: omega3AlaG ?? null,
+      source: "ai_photo",
+      datetime,
+    })
+    .toSQL()
 
-  await db.insert(foodLogs).values({
-    userId: session.user.id,
-    foodId: food.id,
-    quantityG: portionG,
-    calories,
-    protein,
-    carbs,
-    fat,
-    fiber: fiber ?? null,
-    vitaminB12Mcg: vitaminB12Mcg ?? null,
-    vitaminDIu: vitaminDIu ?? null,
-    omega3AlaG: omega3AlaG ?? null,
-    source: "ai_photo",
-    datetime,
-  })
+  await batchD1([foodInsert, logInsert])
 
   const toast = encodeURIComponent(`Added · ${Math.round(calories)} kcal`)
   const destination = returnTo && returnTo.startsWith("/") ? returnTo : "/"
   const separator = destination.includes("?") ? "&" : "?"
-  redirect(`${destination}${separator}toast=${toast}`)
+  return { redirectTo: `${destination}${separator}toast=${toast}` }
 }
 
 export async function createLabelFoodAndLog(
@@ -199,10 +205,14 @@ export async function createLabelFoodAndLog(
   } = validated.data
   const ratio = 100 / servingG
   const sodiumG = sodiumMg != null ? sodiumMg / 1000 : undefined
+  const foodId = crypto.randomUUID()
+  const datetime =
+    date && hour !== undefined ? dateAndHourToUtc(date, hour, timezone ?? "UTC") : new Date()
 
-  const [food] = await db
+  const foodInsert = db
     .insert(foods)
     .values({
+      id: foodId,
       name,
       caloriesPer100g: calories * ratio,
       proteinPer100g: protein * ratio,
@@ -217,34 +227,36 @@ export async function createLabelFoodAndLog(
       omega3AlaPer100g: omega3AlaG != null ? omega3AlaG * ratio : null,
       source: "ai",
     })
-    .returning({ id: foods.id })
+    .toSQL()
 
-  const datetime =
-    date && hour !== undefined ? dateAndHourToUtc(date, hour, timezone ?? "UTC") : new Date()
+  const logInsert = db
+    .insert(foodLogs)
+    .values({
+      userId: session.user.id,
+      foodId,
+      quantityG: servingG,
+      calories,
+      protein,
+      carbs,
+      fat,
+      saturatedFat: saturatedFat ?? null,
+      fiber: fiber ?? null,
+      sugars: sugars ?? null,
+      sodium: sodiumG ?? null,
+      vitaminB12Mcg: vitaminB12Mcg ?? null,
+      vitaminDIu: vitaminDIu ?? null,
+      omega3AlaG: omega3AlaG ?? null,
+      source: "ai_photo",
+      datetime,
+    })
+    .toSQL()
 
-  await db.insert(foodLogs).values({
-    userId: session.user.id,
-    foodId: food.id,
-    quantityG: servingG,
-    calories,
-    protein,
-    carbs,
-    fat,
-    saturatedFat: saturatedFat ?? null,
-    fiber: fiber ?? null,
-    sugars: sugars ?? null,
-    sodium: sodiumG ?? null,
-    vitaminB12Mcg: vitaminB12Mcg ?? null,
-    vitaminDIu: vitaminDIu ?? null,
-    omega3AlaG: omega3AlaG ?? null,
-    source: "ai_photo",
-    datetime,
-  })
+  await batchD1([foodInsert, logInsert])
 
   const toast = encodeURIComponent(`Added · ${Math.round(calories)} kcal`)
   const destination = returnTo && returnTo.startsWith("/") ? returnTo : "/"
   const separator = destination.includes("?") ? "&" : "?"
-  redirect(`${destination}${separator}toast=${toast}`)
+  return { redirectTo: `${destination}${separator}toast=${toast}` }
 }
 
 export async function logEntry(
