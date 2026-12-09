@@ -15,7 +15,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   ])
 }
 
-function isPlausibleIfctMatch(
+function isPlausibleDbMatch(
   item: ParsedMealResult["ingredients"][number],
   matchedName: string,
   caloriesPer100g: number,
@@ -24,23 +24,25 @@ function isPlausibleIfctMatch(
   const displayLower = item.displayName.toLowerCase()
   const matchedLower = matchedName.toLowerCase()
 
-  // Reject dry spice seeds when the user/AI meant a cooked dish or leaves (e.g. "Aloo methi sabji" -> "Fenugreek seeds")
-  if (matchedLower.includes("seeds") && !displayLower.includes("seed")) {
-    return false
+  // Reject dry spice seeds / pasta / flour / uncooked matches when the dish isn't those
+  const mismatchedTokens = ["seeds", "spaghetti", "pasta", "noodles", "flour", "powder", "uncooked"]
+  for (const token of mismatchedTokens) {
+    const singular = token.endsWith("s") ? token.slice(0, -1) : token
+    if (matchedLower.includes(token) && !displayLower.includes(singular)) {
+      return false
+    }
   }
 
-  // IFCT only stores raw/dry ingredients. If the item represents a cooked/prepared
-  // dish (e.g. "Moong dal (cooked)", "Aloo methi sabji", "Whole wheat roti") and
-  // the IFCT hit has >1.7x the calories or protein of the cooked fallback, reject
-  // the raw IFCT match so cooked grams aren't multiplied by dry macros.
+  // Reject raw/dry DB matches when the item is a cooked/prepared dish and the
+  // DB entry has >1.6x the calories or protein of Gemini's cooked fallback.
   const looksCookedOrMixed =
-    /\b(cooked|prepared|boiled|steamed|fried|sabji|subzi|curry|gravy|masala|bhaji|roti|chapati|paratha|naan|khichdi|pulao|biryani|soup)\b/.test(
+    /\b(cooked|prepared|boiled|steamed|fried|sabji|sabzi|subzi|dal|daal|curry|gravy|masala|bhaji|roti|chapati|paratha|naan|khichdi|pulao|biryani|soup)\b/.test(
       displayLower
     )
   if (looksCookedOrMixed) {
     const fbCal = Math.max(20, item.fallbackPer100g.calories)
     const fbPro = Math.max(1, item.fallbackPer100g.protein)
-    if (caloriesPer100g > fbCal * 1.7 || proteinPer100g > fbPro * 1.7) {
+    if (caloriesPer100g > fbCal * 1.6 || proteinPer100g > fbPro * 1.6) {
       return false
     }
   }
@@ -53,8 +55,18 @@ async function resolveSingleIngredient(
 ): Promise<ResolvedIngredient> {
   const grams = Math.max(1, Number(item.grams) || 100)
   const query = item.searchQuery.trim() || item.displayName.trim()
+  const displayLower = item.displayName.toLowerCase()
 
-  try {
+  // Cooked/mixed Indian dishes frequently fuzzy-match dry seeds, uncooked flour,
+  // or pasta in IFCT/USDA (e.g. "Methi aloo sabji" -> "Fenugreek seeds", "Lal masoor
+  // daal" -> "Red lentil spaghetti"). Use Gemini's cooked estimate directly for them.
+  const isCookedDish =
+    /\b(cooked|prepared|boiled|steamed|fried|sabji|sabzi|subzi|dal|daal|curry|gravy|masala|bhaji|roti|chapati|paratha|naan|khichdi|pulao|biryani|soup|raita|chutney|halwa|kheer|dosa|idli|upma|poha)\b/.test(
+      displayLower
+    )
+
+  if (!isCookedDish) {
+    try {
     // 1. Indian staples: check local D1 IFCT cache first, then @ifct2017/compositions
     if (item.preferredDb === "ifct") {
       const localIfct = await db
@@ -65,7 +77,7 @@ async function resolveSingleIngredient(
 
       if (
         localIfct[0] &&
-        isPlausibleIfctMatch(
+        isPlausibleDbMatch(
           item,
           localIfct[0].name,
           localIfct[0].caloriesPer100g,
@@ -94,7 +106,7 @@ async function resolveSingleIngredient(
       const ifctHit = await searchIfct(query)
       if (
         ifctHit &&
-        isPlausibleIfctMatch(
+        isPlausibleDbMatch(
           item,
           ifctHit.name,
           ifctHit.caloriesPer100g,
@@ -123,7 +135,9 @@ async function resolveSingleIngredient(
     // 2. Packaged / branded Indian items: Open Food Facts
     if (item.preferredDb === "off") {
       const offOutcome = await withTimeout(searchFoodsByName(query, 1, 3), 3500)
-      const hit = offOutcome?.results?.[0]
+      const hit = offOutcome?.results?.find((r) =>
+        isPlausibleDbMatch(item, r.name, r.caloriesPer100g, r.proteinPer100g)
+      )
       if (hit) {
         return {
           displayName: item.displayName,
@@ -146,8 +160,10 @@ async function resolveSingleIngredient(
 
     // 3. Global / fortified items (or IFCT miss): USDA FoodData Central
     if (process.env.USDA_API_KEY) {
-      const usdaOutcome = await withTimeout(searchUsdaFoods(query, 3), 3500)
-      const hit = usdaOutcome?.results?.[0]
+      const usdaOutcome = await withTimeout(searchUsdaFoods(query, 5), 3500)
+      const hit = usdaOutcome?.results?.find((r) =>
+        isPlausibleDbMatch(item, r.name, r.caloriesPer100g, r.proteinPer100g)
+      )
       if (hit) {
         return {
           displayName: item.displayName,
@@ -169,6 +185,7 @@ async function resolveSingleIngredient(
     }
   } catch (e) {
     console.warn(`[ingredient-resolver] Lookup failed for "${query}":`, e)
+  }
   }
 
   // 4. Deterministic fallback to Gemini's per-100g estimate
