@@ -51,7 +51,7 @@ export function AiTextClient() {
 
       const data = await res.json()
       sessionStorage.setItem("mg_ai_photo_result", JSON.stringify(data))
-      router.push("/scan/photo-confirm?returnTo=/log")
+      router.push("/scan/photo-confirm?returnTo=/log&type=text")
     } catch (e) {
       setError(e instanceof Error ? e.message : "An error occurred.")
       setAnalyzing(false)

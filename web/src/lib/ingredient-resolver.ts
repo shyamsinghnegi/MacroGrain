@@ -33,6 +33,19 @@ function isPlausibleDbMatch(
     }
   }
 
+  // Reject cross-grain / cross-ingredient DB mismatches (e.g. "Gram flour (Besan)" -> "Wheat flour, refined")
+  const queryLower = item.searchQuery.toLowerCase()
+  const distinctBases = [
+    "wheat", "rice", "maize", "corn", "oats", "barley", "millet", "ragi",
+    "jowar", "bajra", "soy", "potato", "chicken", "mutton", "fish", "egg", "paneer",
+  ]
+  for (const base of distinctBases) {
+    const re = new RegExp(`\\b${base}\\b`)
+    if (re.test(matchedLower) && !re.test(displayLower) && !re.test(queryLower)) {
+      return false
+    }
+  }
+
   // Reject raw/dry DB matches when the item is a cooked/prepared dish and the
   // DB entry has >1.6x the calories or protein of Gemini's cooked fallback.
   const looksCookedOrMixed =

@@ -258,7 +258,7 @@ Respond with:
 const PARSED_TEXT_PROMPT = `You are a nutrition assistant. Parse the user's meal description into exact individual ingredients with gram weights for database lookup (IFCT 2017, Open Food Facts, USDA).
 
 IMPORTANT: IFCT 2017 only contains RAW/DRY single ingredients. For cooked dishes (cooked dal, cooked rice, roti, sabji/curry), either convert to raw dry ingredient weights for "ifct" OR keep cooked weight with preferredDb: "usda" and accurate cooked fallbackPer100g so cooked weights are never multiplied by dry/raw macros.
-If no quantity is specified for an item, assume 1 standard Indian/global serving in grams.
+If no quantity is specified for a countable item (e.g. laddoo, roti, samosa, egg, banana), assume 1 single standard piece (e.g. 1 medium boondi laddoo ~45-50g), not 2+ pieces. For bowls/curries/grains without quantity, assume 1 standard Indian/global serving in grams.
 
 Respond with:
 - dishName: short, specific dish name
