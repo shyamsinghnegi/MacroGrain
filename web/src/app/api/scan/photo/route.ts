@@ -1,6 +1,6 @@
 import { auth } from "@/auth"
 import { NextRequest } from "next/server"
-import { checkAndRecordAiUsage } from "@/lib/ai-usage"
+import { checkAiUsageLimit, recordAiUsage } from "@/lib/ai-usage"
 import { getTimezone } from "@/lib/timezone"
 import { parseMealIngredientsFromPhoto } from "@/lib/gemini"
 import { resolveMealIngredients } from "@/lib/ingredient-resolver"
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   // one after the other shaves a full D1 hop off the critical path before
   // the Gemini call even starts.
   const [usage, formData] = await Promise.all([
-    checkAndRecordAiUsage(session.user.id, "photo", timezone),
+    checkAiUsageLimit(session.user.id, timezone),
     request.formData(),
   ])
   if (!usage.allowed) {
@@ -49,10 +49,15 @@ export async function POST(request: NextRequest) {
   const includesContainer = formData.get("includesContainer") === "true"
 
   try {
-    const parsed = await parseMealIngredientsFromPhoto(base64, file.type || "image/jpeg", hint, {
-      measuredGrams,
-      includesContainer,
-    })
+    const [parsed] = await Promise.all([
+      parseMealIngredientsFromPhoto(base64, file.type || "image/jpeg", hint, {
+        measuredGrams,
+        includesContainer,
+      }),
+      recordAiUsage(session.user.id, "photo").catch((err) =>
+        console.error("Failed to record AI usage:", err)
+      ),
+    ])
     const result = await resolveMealIngredients(parsed)
     return Response.json(result)
   } catch (e) {

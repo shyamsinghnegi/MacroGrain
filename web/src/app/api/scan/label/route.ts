@@ -1,6 +1,6 @@
 import { auth } from "@/auth"
 import { NextRequest } from "next/server"
-import { checkAndRecordAiUsage } from "@/lib/ai-usage"
+import { checkAiUsageLimit, recordAiUsage } from "@/lib/ai-usage"
 import { getTimezone } from "@/lib/timezone"
 import { readNutritionLabel } from "@/lib/gemini"
 
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   // one after the other shaves a full D1 hop off the critical path before
   // the Gemini call even starts.
   const [usage, formData] = await Promise.all([
-    checkAndRecordAiUsage(session.user.id, "label", timezone),
+    checkAiUsageLimit(session.user.id, timezone),
     request.formData(),
   ])
   if (!usage.allowed) {
@@ -44,7 +44,12 @@ export async function POST(request: NextRequest) {
   const base64 = Buffer.from(buffer).toString("base64")
 
   try {
-    const result = await readNutritionLabel(base64, file.type || "image/jpeg")
+    const [result] = await Promise.all([
+      readNutritionLabel(base64, file.type || "image/jpeg"),
+      recordAiUsage(session.user.id, "label").catch((err) =>
+        console.error("Failed to record AI usage:", err)
+      ),
+    ])
     return Response.json(result)
   } catch (e) {
     console.error("AI label scan failed:", e)
