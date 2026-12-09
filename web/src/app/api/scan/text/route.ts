@@ -37,6 +37,15 @@ export async function POST(request: NextRequest) {
         console.error("Failed to record AI usage:", err)
       ),
     ])
+    if (!parsed.isFood || parsed.ingredients.length === 0) {
+      return Response.json(
+        {
+          error: "not_a_food",
+          message: "Not a food item. Try describing a meal, snack, or drink.",
+        },
+        { status: 422 }
+      )
+    }
     const result = await resolveMealIngredients(parsed)
     return Response.json(result)
   } catch (e) {

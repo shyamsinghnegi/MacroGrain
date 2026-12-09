@@ -125,6 +125,7 @@ export type ParsedIngredient = {
 }
 
 export type ParsedMealResult = {
+  isFood: boolean
   dishName: string
   confidence: "high" | "low"
   notes: string | null
@@ -201,6 +202,7 @@ Always return your best estimate even if uncertain - never refuse to answer.`
 const PARSED_MEAL_SCHEMA = {
   type: "object",
   properties: {
+    isFood: { type: "boolean" },
     dishName: { type: "string" },
     confidence: { type: "string", enum: ["high", "low"] },
     notes: { type: "string", nullable: true },
@@ -232,7 +234,7 @@ const PARSED_MEAL_SCHEMA = {
       },
     },
   },
-  required: ["dishName", "confidence", "ingredients"],
+  required: ["isFood", "dishName", "confidence", "ingredients"],
 }
 
 const PARSED_PHOTO_PROMPT = `You are a nutrition assistant. Decompose this meal into exact ingredients with gram weights so they can be looked up in IFCT 2017 (Indian RAW whole foods), Open Food Facts (packaged Indian brands), or USDA.
@@ -245,6 +247,7 @@ IMPORTANT — IFCT 2017 ONLY CONTAINS RAW / DRY SINGLE INGREDIENTS (e.g. dry raw
 If the user provided a context paragraph with measurements or ingredients (e.g. "100g raw arhar dal, 1 tsp mustard oil, 2 rotis"), treat those exact quantities as ground truth and honor them strictly instead of guessing.
 
 Respond with:
+- isFood: true ONLY if the image shows edible food, a beverage, or a dietary supplement. Set isFood: false if it shows a non-food item (e.g. deodorant, toiletries, electronics, furniture, live humans/animals/body parts, empty plates, or inedible objects). If isFood is false, return ingredients: [], confidence: "low", dishName: "Not a food item", and a brief note.
 - dishName: short, specific dish name
 - confidence: "high" if user gave exact measurements or item is clearly measurable/packaged; "low" for home-cooked mixed dishes without measurements or hidden oil/ghee
 - notes: brief note on assumptions/uncertainties, or null if confidence is high
@@ -261,6 +264,7 @@ IMPORTANT: IFCT 2017 only contains RAW/DRY single ingredients. For cooked dishes
 If no quantity is specified for a countable item (e.g. laddoo, roti, samosa, egg, banana), assume 1 single standard piece (e.g. 1 medium boondi laddoo ~45-50g), not 2+ pieces. For bowls/curries/grains without quantity, assume 1 standard Indian/global serving in grams.
 
 Respond with:
+- isFood: true ONLY if the description refers to edible food, a beverage, or a dietary supplement. Set isFood: false if it describes a non-food item (e.g. deodorant, toiletries, electronics, live humans/animals/body parts, inedible objects, or gibberish). If isFood is false, return ingredients: [], confidence: "low", dishName: "Not a food item", and a brief note.
 - dishName: short, specific dish name
 - confidence: "high" if quantities/items are clear, "low" if vague
 - notes: brief uncertainty note or null
